@@ -1,0 +1,854 @@
+/* ==========================================================================
+   Components: cards, tables, buttons, badges, forms, feedback states
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ cards */
+
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  flex-wrap: wrap;
+}
+
+.card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.card__body {
+  padding: var(--sp-5);
+}
+
+.card__body--flush {
+  padding: 0;
+}
+
+.card__footer {
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--sp-4);
+}
+
+.split-2 {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* ------------------------------------------------------------------ KPI */
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+}
+
+.kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-5) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  text-align: left;
+  cursor: default;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+/* Only interactive tiles get the hover lift and the pointer. */
+.kpi--link {
+  cursor: pointer;
+}
+
+.kpi--link:hover {
+  border-color: var(--c-primary-border);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.kpi--link:active {
+  transform: translateY(0);
+}
+
+/* Soft tinted wash so tiles read as a family without heavy borders. */
+.kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 100% at 100% 0%, var(--c-primary-soft-2) 0%, transparent 65%);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.kpi--link:hover::before {
+  opacity: 1;
+}
+
+.kpi__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  position: relative;
+}
+
+.kpi__label {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  font-weight: 600;
+}
+
+.kpi__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.kpi__value {
+  position: relative;
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi__hint {
+  position: relative;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+/* Sparkline sits in the lower-right corner, clear of the label and value. */
+.kpi__spark {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  color: var(--c-primary-text);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.sparkline {
+  display: block;
+}
+
+.icon-soft--info {
+  background: var(--c-info-soft);
+  color: var(--c-info);
+}
+.icon-soft--success {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+.icon-soft--warning {
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+}
+.icon-soft--danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+.icon-soft--primary {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+.icon-soft--purple {
+  background: var(--c-purple-soft);
+  color: var(--c-purple);
+}
+.icon-soft--neutral {
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 9px var(--sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--c-primary-hover);
+}
+
+.btn--secondary {
+  background: var(--c-surface);
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--c-surface-2);
+  border-color: var(--c-text-subtle);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--c-primary-text);
+}
+.btn--ghost:hover:not(:disabled) {
+  background: var(--c-primary-soft);
+}
+
+.btn--danger {
+  background: var(--c-danger);
+  color: var(--c-on-danger);
+}
+.btn--danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.btn--sm {
+  padding: 6px var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.btn--lg {
+  padding: 12px var(--sp-5);
+  font-size: var(--fs-md);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* ----------------------------------------------------------------- badges */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 1.7;
+  white-space: nowrap;
+  /* A pathological reason string truncates rather than widening its container. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge--neutral {
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+  color: var(--c-text-muted);
+}
+/* Badge borders derive from the tone colour via color-mix, so they stay
+   correct on both the light patient surfaces and the near-black doctor ones
+   without a second set of hand-picked pastel values. */
+.badge--info {
+  background: var(--c-info-soft);
+  border-color: color-mix(in srgb, var(--c-info) 34%, transparent);
+  color: var(--c-info);
+}
+.badge--success {
+  background: var(--c-success-soft);
+  border-color: color-mix(in srgb, var(--c-success) 34%, transparent);
+  color: var(--c-success);
+}
+.badge--warning {
+  background: var(--c-warning-soft);
+  border-color: color-mix(in srgb, var(--c-warning) 34%, transparent);
+  color: var(--c-warning);
+}
+.badge--danger {
+  background: var(--c-danger-soft);
+  border-color: color-mix(in srgb, var(--c-danger) 34%, transparent);
+  color: var(--c-danger);
+}
+.badge--purple {
+  background: var(--c-purple-soft);
+  border-color: color-mix(in srgb, var(--c-purple) 34%, transparent);
+  color: var(--c-purple);
+}
+
+.badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ----------------------------------------------------------------- tables */
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+}
+
+/* Roomy variant for the primary caseload list: taller rows so the leading
+   avatar and name scan comfortably, without hurting column alignment. */
+.table--roomy th {
+  padding: 12px var(--sp-4);
+}
+
+.table--roomy td {
+  padding: var(--sp-4);
+}
+
+.table--roomy tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.table--roomy tbody tr:hover {
+  background: var(--c-surface-2);
+}
+
+.table th {
+  padding: 10px var(--sp-4);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.table tbody tr.is-clickable:hover {
+  background: var(--c-surface-2);
+}
+
+.table__primary {
+  font-weight: 600;
+}
+
+.cell-title {
+  font-weight: 600;
+}
+
+.cell-sub {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+/* ------------------------------------------------------------------ forms */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.field__hint {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.field__error {
+  font-size: var(--fs-xs);
+  font-weight: 550;
+  color: var(--c-danger);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 9px var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--c-primary-text);
+  box-shadow: 0 0 0 3px var(--c-primary-soft);
+}
+
+.input[aria-invalid='true'],
+.select[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--c-text-subtle);
+}
+
+.textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+
+.form-grid--single {
+  grid-template-columns: 1fr;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+
+/* -------------------------------------------------------------- feedback */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid;
+  border-radius: var(--r-md);
+  font-size: var(--fs-base);
+}
+
+.alert__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Alert tone text/borders derive from the semantic tone colours, so an alert
+   keeps its meaning and contrast on both skins. */
+.alert--error {
+  background: var(--c-danger-soft);
+  border-color: color-mix(in srgb, var(--c-danger) 36%, transparent);
+  color: var(--c-danger);
+}
+
+.alert--warning {
+  background: var(--c-warning-soft);
+  border-color: color-mix(in srgb, var(--c-warning) 36%, transparent);
+  color: var(--c-warning);
+}
+
+.alert--info {
+  background: var(--c-info-soft);
+  border-color: color-mix(in srgb, var(--c-info) 36%, transparent);
+  color: var(--c-info);
+}
+
+.alert--success {
+  background: var(--c-success-soft);
+  border-color: color-mix(in srgb, var(--c-success) 36%, transparent);
+  color: var(--c-success);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-7) var(--sp-5);
+  text-align: center;
+}
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--c-surface-2);
+  color: var(--c-text-subtle);
+}
+
+.empty-state__title {
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.empty-state__body {
+  max-width: 42ch;
+  color: var(--c-text-muted);
+  font-size: var(--fs-base);
+}
+
+/* ------------------------------------------------------------- skeletons */
+
+/* Skeletons read as recessed placeholders rather than loading spinners, and
+   the sweep uses the surface colour so it is visible on either skin. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-3);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--c-surface) 78%, transparent) 50%,
+    transparent 100%
+  );
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* --------------------------------------------------------------- spinner */
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  opacity: 0.85;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.full-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  min-height: 60vh;
+  color: var(--c-text-muted);
+}
+
+/* ----------------------------------------------------------------- modal */
+
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  background: rgba(16, 32, 44, 0.42);
+  overflow-y: auto;
+}
+
+.modal {
+  width: 100%;
+  max-width: 580px;
+  background: var(--c-surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  max-height: calc(100vh - 2 * var(--sp-4));
+  display: flex;
+  flex-direction: column;
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.modal__body {
+  padding: var(--sp-5);
+  overflow-y: auto;
+}
+
+.modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+}
+
+/* --------------------------------------------------------------- tabs */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--c-border);
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 10px var(--sp-4);
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-base);
+  font-weight: 570;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--c-text);
+}
+
+.tab.is-active {
+  color: var(--c-primary-text);
+  border-bottom-color: var(--c-primary-text);
+  font-weight: 650;
+}
+
+/* --------------------------------------------------------------- filter bar */
+
+.filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+}
+
+.filter-bar .field {
+  min-width: 148px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.segmented__btn {
+  padding: 6px var(--sp-3);
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented__btn:hover {
+  color: var(--c-text);
+}
+
+.segmented__btn.is-active {
+  background: var(--c-surface);
+  color: var(--c-primary-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.segmented__count {
+  margin-left: 5px;
+  font-size: 0.6875rem;
+  opacity: 0.75;
+}
+
+/* ------------------------------------------------------------- progress */
+
+.progress {
+  height: 6px;
+  width: 100%;
+  background: var(--c-surface-3);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.progress__bar {
+  height: 100%;
+  background: var(--c-primary);
+  border-radius: var(--r-pill);
+  transition: width 0.25s ease;
+}
+
+.progress__bar--success {
+  background: var(--c-success);
+}
+.progress__bar--warning {
+  background: var(--c-warning);
+}
+.progress__bar--danger {
+  background: var(--c-danger);
+}
+
+/* ------------------------------------------------------- analytics: dist */
+
+/*
+  Part-to-whole bar. Segment widths are set with flex-grow from the real values
+  the API returned, so the bar can only ever show a share of an actual total.
+  A single segment therefore fills the track, which is correct rather than a
+  rendering bug.
+*/
+.dist-bar {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-3);
+  overflow: hidden;
+}
+
+.dist-bar__seg {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  background: var(--c-text-muted);
+}
+
+.dist-bar__seg--success {
+  background: var(--c-success);
+}
+.dist-bar__seg--info {
+  background: var(--c-info);
+}
+.dist-bar__seg--danger {
+  background: var(--c-danger);
+}
+.dist-bar__seg--warning {
+  background: var(--c-warning);
+}
+.dist-bar__seg--neutral {
+  background: var(--c-text-muted);
+}
+
+.dist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-text-muted);
+}
+
+.dot--success {
+  background: var(--c-success);
+}
+.dot--info {
+  background: var(--c-info);
+}
+.dot--danger {
+  background: var(--c-danger);
+}
+.dot--warning {
+  background: var(--c-warning);
+}
+.dot--neutral {
+  background: var(--c-text-muted);
+}
+.dot--primary {
+  background: var(--c-primary);
+}

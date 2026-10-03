@@ -1,0 +1,439 @@
+/* ==========================================================================
+   Patient record page: identity header, summary stats, record panel
+   ========================================================================== */
+
+/* ------------------------------------------------------- identity header */
+
+.pt-header {
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.pt-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.pt-header__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  color: var(--c-text-muted);
+}
+
+.pt-header__back:hover {
+  color: var(--c-primary-text);
+  text-decoration: none;
+}
+
+.pt-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.pt-header__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+
+.pt-header__identity {
+  min-width: 0;
+}
+
+.pt-header__name-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.pt-header__name {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.pt-header__code {
+  padding: 2px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+/* A wrapping fact strip rather than a definition list grid: the number of
+   populated demographics varies per patient, so a flex line adapts to the data
+   instead of leaving holes in a fixed grid. */
+.pt-header__facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin: var(--sp-2) 0 0;
+}
+
+.pt-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.pt-fact__label {
+  display: inline-flex;
+  color: var(--c-text-subtle);
+}
+
+.pt-fact__value {
+  margin: 0;
+  font-weight: 550;
+  color: var(--c-text);
+}
+
+.pt-fact__link:hover {
+  color: var(--c-primary-text);
+}
+
+.pt-header__registered {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.pt-header__sep {
+  margin: 0 6px;
+}
+
+/* -------------------------------------------------------------- summaries */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--sp-3);
+}
+
+.stat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.stat__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  background: var(--c-surface-3);
+  color: var(--c-text-muted);
+}
+
+.stat--primary .stat__icon {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+
+.stat--success .stat__icon {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+.stat--warning .stat__icon {
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+}
+
+.stat__body {
+  min-width: 0;
+}
+
+.stat__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.stat__value {
+  margin-top: 2px;
+  font-size: var(--fs-md);
+  font-weight: 660;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+
+.stat__empty {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.stat__hint {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+/* ------------------------------------------------------------ record list */
+
+.pt-records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.pt-record-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pt-record {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.pt-record__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.pt-record__title {
+  font-weight: 620;
+}
+
+.pt-record__meta {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.pt-record__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.pt-record__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.pt-record__value {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------- uploads */
+
+/*
+ * A `<label>` wrapping a hidden file input, so it is one control for click,
+ * keyboard and assistive tech. Drag and drop feed the same change handler.
+ */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-5);
+  border: 1.5px dashed var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.dropzone--compact {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+}
+
+.dropzone:hover,
+.dropzone.is-dragging {
+  border-color: var(--c-primary-text);
+  background: var(--c-primary-soft-2);
+}
+
+.dropzone:focus-within {
+  border-color: var(--c-primary-text);
+  box-shadow: var(--ring);
+}
+
+.dropzone.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dropzone__icon {
+  display: grid;
+  place-items: center;
+  color: var(--c-primary-text);
+}
+
+.dropzone__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.dropzone__hint {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.readiness {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-border);
+}
+
+.readiness__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+
+.readiness__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.readiness__value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-primary-text);
+}
+
+.readiness__unit {
+  margin-left: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.readiness__track {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-3);
+  overflow: hidden;
+}
+
+.readiness__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c-primary), var(--c-info));
+  transition: width 0.25s ease;
+}
+
+/* --------------------------------- clickable care-journey timeline rows */
+
+/* Each journey date is a real button, so it must read as interactive and keep a
+   visible focus ring without losing the timeline rail's alignment. */
+.timeline__item--button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.timeline__item--button:hover {
+  background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+}
+
+.timeline__item--button:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 640px) {
+  .pt-header {
+    padding: var(--sp-4);
+  }
+
+  .pt-header__main {
+    gap: var(--sp-3);
+  }
+
+  .pt-header__actions {
+    width: 100%;
+  }
+
+  .pt-header__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+

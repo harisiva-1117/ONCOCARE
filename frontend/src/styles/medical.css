@@ -1,0 +1,871 @@
+/* ==========================================================================
+   Medical visual system.
+
+   The SVG artwork in components/medical reads its paints from the --an-* custom
+   properties declared here. Because inline SVG inherits custom properties, one
+   declaration block themes every visual. Light paints are the default; the dark
+   block under `body.is-dark` covers the doctor portal, the doctor light-skin
+   toggle, and the patient dark-skin toggle in a single rule.
+
+   Imagery policy: every visual occupies a dedicated region. No anatomy is ever
+   placed behind clinical copy - the hero and header layouts reserve their own
+   column for it.
+   ========================================================================== */
+
+.anatomy {
+  /* --- bone: warm off-white ramp with a cool shadowed end --- */
+  --an-bone-hi: #ffffff;
+  --an-bone-1: #eef3f7;
+  --an-bone-2: #dde6ee;
+  --an-bone-3: #c0cfdd;
+
+  /* --- atmosphere --- */
+  --an-glow-core: rgb(14 143 158 / 0.18);
+  --an-glow-mid: rgb(47 127 224 / 0.08);
+  --an-glow-0: rgb(47 127 224 / 0);
+
+  /* --- lighting --- */
+  --an-spec: rgb(255 255 255 / 0.95);
+  --an-spec-soft: rgb(255 255 255 / 0.55);
+  --an-rim: rgb(255 255 255 / 0.9);
+  --an-shadow: rgb(13 33 54 / 0.45);
+
+  /* --- cartilage / meniscus / disc --- */
+  --an-cartilage-1: #bcd9f0;
+  --an-cartilage-2: #9dc4e6;
+  --an-cartilage-op: 0.75;
+  --an-meniscus: rgb(120 160 200 / 0.45);
+  --an-disc: rgb(160 185 210 / 0.5);
+
+  /* --- soft tissue envelope --- */
+  --an-tissue: rgb(120 180 220 / 0.18);
+  --an-tissue-op: 0.55;
+  --an-contact: rgb(20 60 100 / 0.16);
+
+  /* --- focus markers --- */
+  --an-accent-line: rgb(14 143 158 / 0.5);
+  --an-focus-ring: rgb(14 143 158 / 0.16);
+  --an-focus-line: rgb(14 143 158 / 0.55);
+
+  /* --- figure / wellness / AI --- */
+  --an-body-hi: #ffffff;
+  --an-body-1: #dbe9f4;
+  --an-body-2: #b6d1e5;
+  --an-heart-line: rgb(23 151 106 / 0.75);
+  --an-nerve: rgb(124 92 214 / 0.4);
+  --an-ai-1: rgb(14 143 158 / 0.9);
+  --an-ai-2: rgb(47 127 224 / 0.85);
+  --an-ai-line: rgb(14 143 158 / 0.5);
+  --an-ai-core: #ffffff;
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Dark skins: bone becomes luminous and cool, glows intensify, and the drop
+   shadow deepens so the joint still separates from a near-black surface. */
+body.is-dark .anatomy {
+  --an-bone-hi: #eef8ff;
+  --an-bone-1: #c6dbeb;
+  --an-bone-2: #97b4cd;
+  --an-bone-3: #66859f;
+
+  --an-glow-core: rgb(34 211 238 / 0.26);
+  --an-glow-mid: rgb(59 130 246 / 0.13);
+  --an-glow-0: rgb(59 130 246 / 0);
+
+  --an-spec: rgb(255 255 255 / 0.55);
+  --an-spec-soft: rgb(255 255 255 / 0.2);
+  --an-rim: rgb(150 235 255 / 0.6);
+  --an-shadow: rgb(0 0 0 / 0.7);
+
+  --an-cartilage-1: rgb(96 165 250 / 0.55);
+  --an-cartilage-2: rgb(34 211 238 / 0.38);
+  --an-cartilage-op: 0.7;
+  --an-meniscus: rgb(34 211 238 / 0.35);
+  --an-disc: rgb(120 170 210 / 0.26);
+
+  --an-tissue: rgb(34 211 238 / 0.12);
+  --an-tissue-op: 0.5;
+  --an-contact: rgb(0 0 0 / 0.55);
+
+  --an-accent-line: rgb(34 211 238 / 0.6);
+  --an-focus-ring: rgb(34 211 238 / 0.16);
+  --an-focus-line: rgb(34 211 238 / 0.7);
+
+  --an-body-hi: #e2f2fd;
+  --an-body-1: #a6c6dc;
+  --an-body-2: #7195af;
+  --an-heart-line: rgb(52 211 153 / 0.7);
+  --an-nerve: rgb(167 139 250 / 0.5);
+  --an-ai-1: rgb(34 211 238 / 0.95);
+  --an-ai-2: rgb(167 139 250 / 0.85);
+  --an-ai-line: rgb(34 211 238 / 0.55);
+  --an-ai-core: #eafcff;
+}
+
+.anatomy__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------ sizes */
+
+.anatomy--sm {
+  width: 88px;
+  height: 88px;
+}
+.anatomy--md {
+  width: 180px;
+  height: 180px;
+}
+.anatomy--lg {
+  width: 320px;
+  height: 400px;
+}
+/* Hero-scale. The SVG scales with the box via viewBox, so one asset serves
+   every breakpoint without a second download. */
+.anatomy--xl {
+  width: 420px;
+  height: 460px;
+}
+
+/* --------------------------------------------------------------- animation */
+
+/* Slow, professional float. Suppressed entirely under reduced motion. */
+.anatomy--animated .anatomy__svg {
+  animation: anatomy-float 16s ease-in-out infinite;
+}
+.anatomy--animated.anatomy--ai .anatomy__svg {
+  animation-duration: 22s;
+}
+
+@keyframes anatomy-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anatomy--animated .anatomy__svg {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   Reusable visual compositions (per the medical image system)
+   ========================================================================== */
+
+/* --- AnatomyHero: the doctor hero's dedicated visual column --- */
+.anatomy-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 380px;
+  padding: var(--sp-4);
+}
+
+/* Atmospheric bloom behind the joint. Purely decorative. */
+.anatomy-hero::before {
+  content: '';
+  position: absolute;
+  inset: 6% 4%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(34 211 238 / 0.2) 0%,
+    rgb(59 130 246 / 0.12) 45%,
+    transparent 78%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* Light skins get a cooler, softer bloom. */
+body:not(.is-dark) .anatomy-hero::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(14 143 158 / 0.16) 0%,
+    rgb(47 127 224 / 0.1) 45%,
+    transparent 78%
+  );
+}
+
+.anatomy-hero__figure {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* --- JointVisualization: a labelled anatomical callout panel --- */
+.joint-viz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-sm);
+}
+
+.joint-viz__title {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-primary-text);
+}
+
+.joint-viz__parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.joint-viz__parts li {
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  padding-left: 10px;
+  position: relative;
+}
+
+.joint-viz__parts li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c-primary);
+  opacity: 0.7;
+}
+
+.joint-viz__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--c-primary-text);
+}
+
+/* --- ClinicalImagePanel: a framed figure with a caption --- */
+.clinical-image-panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface-2);
+  overflow: hidden;
+}
+
+.clinical-image-panel__caption {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+  text-align: center;
+}
+
+/* --- RecoveryHero / MobilityVisualization: patient recovery visuals --- */
+.recovery-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  padding: var(--sp-4);
+}
+
+.recovery-hero::before {
+  content: '';
+  position: absolute;
+  inset: 8% 6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(14 143 158 / 0.14) 0%,
+    rgb(47 127 224 / 0.09) 48%,
+    transparent 80%
+  );
+  pointer-events: none;
+}
+
+body.is-dark .recovery-hero::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(34 211 238 / 0.2) 0%,
+    rgb(59 130 246 / 0.11) 48%,
+    transparent 80%
+  );
+}
+
+.recovery-hero__figure {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Focus-area card (patient hero) --- */
+.focus-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-md);
+}
+
+.focus-card__label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.focus-card__area {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.focus-card__goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Goal chips. Generic recovery categories, not clinical claims. */
+.focus-card__goals li {
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* Provenance line: which recorded text the focus area was taken from. */
+.focus-card__source {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.focus-card__area--empty {
+  color: var(--c-text-subtle);
+  font-weight: 600;
+}
+
+/* --- RecoveryIllustration: small inline figure for panels --- */
+.recovery-illustration {
+  display: grid;
+  place-items: center;
+  opacity: 0.85;
+}
+
+@media (max-width: 900px) {
+  .anatomy-hero,
+  .recovery-hero {
+    min-height: 0;
+    padding: var(--sp-3);
+  }
+}
+
+/* ==========================================================================
+   Dashboard hero - a designed band, not a generic card
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-6);
+  align-items: center;
+  padding: var(--sp-6) var(--sp-7);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xl);
+  background: var(--grad-hero, var(--c-surface));
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+/* Faint scanline/grid texture: clinical, not decorative noise. */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(120% 100% at 80% 0%, #000 0%, transparent 72%);
+}
+
+body:not(.is-dark) .hero::after {
+  background-image:
+    linear-gradient(to right, rgb(13 33 54 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(13 33 54 / 0.03) 1px, transparent 1px);
+}
+
+.hero__copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.hero__eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-primary-text);
+}
+
+.hero__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+.hero__title em {
+  font-style: normal;
+  color: var(--c-primary-text);
+}
+
+.hero__subtitle {
+  color: var(--c-text-muted);
+  max-width: 46ch;
+  font-size: var(--fs-md);
+}
+
+.hero__strapline {
+  font-size: var(--fs-base);
+  color: var(--c-text);
+  font-weight: 550;
+  max-width: 40ch;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+/* Dedicated visual column - never overlaps the copy. */
+.hero__visual {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: clamp(230px, 26vw, 360px);
+  flex-shrink: 0;
+}
+
+/* The floating anatomical callout, per the reference hero. */
+.hero__callout {
+  position: absolute;
+  left: -8px;
+  bottom: 6px;
+  z-index: 3;
+  max-width: 190px;
+}
+
+@media (max-width: 1080px) {
+  .hero__callout {
+    position: static;
+    max-width: none;
+    margin-top: var(--sp-2);
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-5);
+    gap: var(--sp-4);
+  }
+
+  /* Imagery drops below the copy and becomes ambient: no overlap, ever. */
+  .hero__visual {
+    width: 100%;
+    order: 2;
+    opacity: 0.55;
+  }
+
+  .hero__visual .anatomy {
+    width: min(240px, 62vw);
+    height: min(240px, 62vw);
+  }
+}
+
+/* ------------------------------------------------------- patient header art */
+
+.patient-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-5);
+  align-items: center;
+  overflow: hidden;
+}
+
+.patient-header__visual {
+  width: clamp(150px, 18vw, 200px);
+  opacity: 0.9;
+}
+
+@media (max-width: 780px) {
+  .patient-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .patient-header__visual {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   AI surfaces - clinical intelligence, never a chat window
+   ========================================================================== */
+
+.ai-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-5);
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--r-lg);
+  background: var(--grad-ai, var(--c-surface));
+  box-shadow: var(--glow-accent, var(--shadow-sm));
+  overflow: hidden;
+}
+
+/* Cyan bloom from the leading edge - the one place a stronger glow is used. */
+.ai-panel::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto auto -12%;
+  width: 60%;
+  height: 200%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(34 211 238 / 0.16) 0%, transparent 74%);
+}
+
+body:not(.is-dark) .ai-panel::before {
+  background: radial-gradient(closest-side, rgb(47 127 224 / 0.13) 0%, transparent 74%);
+}
+
+.ai-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ai-panel__icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-md);
+  background: var(--c-primary-soft);
+  border: 1px solid var(--c-primary-border);
+  color: var(--c-primary-text);
+  flex-shrink: 0;
+}
+
+.ai-panel__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.ai-panel__title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ai-panel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  color: var(--c-text-muted);
+  font-size: var(--fs-base);
+}
+
+.ai-panel__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.ai-panel__list svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--c-primary-text);
+}
+
+.ai-panel__action {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--c-primary-border);
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  flex-shrink: 0;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+.ai-panel__action:hover {
+  transform: translateX(2px);
+  background: var(--c-primary);
+  color: var(--c-surface);
+}
+
+/* Patient Care Assistant: cooler and calmer than the doctor AI band. */
+.ai-panel--patient {
+  border-color: var(--c-primary-border);
+}
+
+.ai-panel--patient .ai-panel__icon {
+  color: var(--c-primary-text);
+}
+
+@media (max-width: 560px) {
+  .ai-panel {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ai-panel__action {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Recovery journey rail - stages derived from real records
+   ========================================================================== */
+
+.recovery-journey {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.recovery-journey__rail {
+  display: flex;
+  align-items: flex-start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recovery-journey__stage {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+  position: relative;
+}
+
+.recovery-journey__stage:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--c-border);
+}
+
+.recovery-journey__stage.is-done:not(:last-child)::after {
+  background: var(--c-primary);
+}
+
+.recovery-journey__marker {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border-strong);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.recovery-journey__stage.is-done .recovery-journey__marker {
+  background: var(--c-primary);
+  border-color: var(--c-primary-text);
+  color: var(--c-surface);
+}
+
+.recovery-journey__stage.is-current .recovery-journey__marker {
+  border-color: var(--c-primary-text);
+  box-shadow: 0 0 0 4px var(--c-primary-soft);
+}
+
+.recovery-journey__label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+  line-height: 1.3;
+}
+
+.recovery-journey__stage.is-current .recovery-journey__label {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+.recovery-journey__date {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+@media (max-width: 620px) {
+  .recovery-journey__rail {
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+  .recovery-journey__stage {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+  }
+  .recovery-journey__stage:not(:last-child)::after {
+    top: 20px;
+    left: 9px;
+    width: 2px;
+    height: 100%;
+  }
+}
+
+/* ==========================================================================
+   Metric tile internals.
+
+   The tile shell (.kpi / .kpi--link) lives in components.css; this file owns
+   the clinical anatomy of the tile: icon + label, headline value, caption,
+   trend and sparkline.
+   ========================================================================== */
+
+.kpi__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.kpi__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+  flex-shrink: 0;
+}
+
+.kpi__label {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.kpi__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Secondary value line, e.g. a date + time under the headline number. */
+.kpi__caption {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.kpi__trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.kpi__trend--up {
+  color: var(--c-success);
+}
+.kpi__trend--flat {
+  color: var(--c-text-subtle);
+}
+
+.kpi__spark {
+  margin-top: var(--sp-1);
+  height: 34px;
+}
+
+.kpi__spark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------- empty states */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+}
+
+.empty-state .anatomy {
+  opacity: 0.7;
+}

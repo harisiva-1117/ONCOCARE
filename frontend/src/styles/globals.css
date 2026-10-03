@@ -1,0 +1,621 @@
+/* ==========================================================================
+   ORTHOCARE design tokens
+
+   Three layers, deliberately separated:
+
+   1. PRIMITIVES  - scales (space/type/radius) + the two portal palettes.
+   2. SEMANTIC    - the --c-* contract that every component consumes.
+   3. THEME BIND  - each portal maps its primitives onto the semantic layer.
+
+   Because components only ever read the semantic layer, a portal is themed by
+   reassigning ~25 variables. No component is duplicated to support a theme.
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------ 1. PRIMITIVE: palettes */
+
+  /* DOCTOR - dark premium clinical. Five deliberate surface levels create the
+     depth ladder: bg -> sidebar -> card -> elevated -> drawer. Not pure black:
+     every step keeps a blue cast so glows read as light, not as noise. */
+  --doctor-bg: #05080c;
+  --doctor-sidebar: #080d14;
+  --doctor-surface: #0b1118;
+  --doctor-surface-2: #101823;
+  --doctor-elevated: #141f2b;
+  --doctor-overlay: #18242f;
+  --doctor-border: #1d2a37;
+  --doctor-border-strong: #2b3d4f;
+  --doctor-text: #eef4f9;
+  --doctor-muted: #94a7b7;
+  /* Light enough to clear 4.5:1 on every dark surface (#0b1118, #101823,
+     #141f2b, #080d14). The previous #63788a sat at 3.64-4.38, so small
+     secondary text failed AA. Still clearly dimmer than --doctor-muted. */
+  --doctor-subtle: #7d92a4;
+  --doctor-primary: #22d3ee; /* cyan */
+  --doctor-primary-hover: #67e2f5;
+  --doctor-primary-active: #0ea5c4;
+  --doctor-primary-soft: rgb(34 211 238 / 0.12);
+  --doctor-primary-soft-2: rgb(34 211 238 / 0.06);
+  --doctor-primary-border: rgb(34 211 238 / 0.34);
+  --doctor-accent: #3b82f6;
+  --doctor-purple: #a78bfa;
+  --doctor-green: #34d399;
+  --doctor-amber: #fbbf24;
+  --doctor-danger: #f87171;
+  --doctor-success: #34d399;
+  --doctor-info: #60a5fa;
+
+  /* Cyan glow, reserved for clinical/AI emphasis. Never on plain body text. */
+  --doctor-glow-cyan: 0 0 0 1px rgb(34 211 238 / 0.22), 0 0 34px -8px rgb(34 211 238 / 0.42);
+  --doctor-glow-soft: 0 18px 46px -22px rgb(34 211 238 / 0.5);
+  --doctor-grad-ai: linear-gradient(135deg, #0d1b26 0%, #0b1118 45%, #101a2b 100%);
+  --doctor-grad-hero: radial-gradient(130% 120% at 88% 8%, #0d2230 0%, #080e15 52%, #05080c 100%);
+
+  /* PATIENT - light premium recovery. Blue-leaning, low-chroma, reassuring. */
+  --patient-bg: #f4f8fc;
+  --patient-sidebar: #ffffff;
+  --patient-surface: #ffffff;
+  --patient-surface-2: #f8fbfe;
+  --patient-elevated: #ffffff;
+  --patient-overlay: #ffffff;
+  --patient-border: #e2ecf5;
+  --patient-border-strong: #cbdcec;
+  --patient-text: #0d2136;
+  --patient-muted: #566e85;
+  /* On a light skin "dimmer" means darker, so subtle must be darker than
+     muted. #8399ad was lighter than muted AND only 2.76:1 on the page
+     background; this keeps the hierarchy and clears AA. */
+  --patient-subtle: #5b7288;
+  --patient-primary: #0a6b78; /* teal */
+  /* The bright teal (#0e8f9e) only reached 3.86:1 under white button text, and
+     because hover/active ramp *darker* a dark-ink fix would break on hover.
+     Deepening the whole ramp keeps white text legal at every step (6.2 / 7.3 /
+     9.3) and stays in the same teal family. */
+  --patient-primary-hover: #095f6b;
+  --patient-primary-active: #084f58;
+  --patient-primary-soft: #e2f5f7;
+  --patient-primary-soft-2: #f1fbfc;
+  --patient-primary-border: #a9dfe4;
+  --patient-accent: #2f7fe0;
+  --patient-purple: #7c5cd6;
+  --patient-green: #17976a;
+  --patient-amber: #b4740a;
+  --patient-danger: #c4362c;
+  --patient-success: #17976a;
+  --patient-info: #2f7fe0;
+  --patient-grad-hero: radial-gradient(120% 130% at 92% 6%, #e2f4fb 0%, #f7fbfe 48%, #ffffff 100%);
+
+  /* ------------------------------------------------ 1. PRIMITIVE: scales */
+
+  /* Type */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  /* Body + display faces are declared separately so the pairing is a token
+     decision, not a hard-coded font-family in every component. */
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 1.875rem;
+  --fs-3xl: 2.25rem;
+
+  /* Space - 4/8 based */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+
+  /* Radius - rounded but controlled */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --sidebar-w: 252px;
+  --topbar-h: 62px;
+  --content-max: 1440px;
+
+  /* 2. SEMANTIC - defaults, overridden per portal below */
+  --c-bg: var(--patient-bg);
+  --c-surface: var(--patient-surface);
+  --c-surface-2: var(--patient-surface-2);
+  --c-surface-3: var(--patient-elevated);
+  --c-border: var(--patient-border);
+  --c-border-strong: var(--patient-border-strong);
+  --c-text: var(--patient-text);
+  --c-text-muted: var(--patient-muted);
+  --c-text-subtle: var(--patient-subtle);
+  --c-primary: var(--patient-primary);
+  /* Accessible foreground for text/links/icons drawn in the primary hue.
+     --c-primary is a *fill* colour (it carries --c-on-primary text), and as
+     small text on a light skin it only reached 3.62-3.86:1. This is the same
+     hue darkened until it clears 4.5:1 on white, --c-surface and
+     --c-primary-soft, so the brand stays recognisable and text stays legal. */
+  --c-primary-text: #0a6b78;
+  --c-primary-hover: var(--patient-primary-hover);
+  --c-primary-active: var(--patient-primary-active);
+  --c-primary-soft: var(--patient-primary-soft);
+  --c-primary-soft-2: var(--patient-primary-soft-2);
+  --c-primary-border: var(--patient-primary-border);
+  --c-success: var(--patient-success);
+  --c-success-soft: var(--patient-primary-soft-2);
+  --c-warning: var(--patient-amber);
+  --c-warning-soft: #fdf4e3;
+  --c-danger: var(--patient-danger);
+  --c-danger-soft: #fdeceb;
+  --c-info: var(--patient-info);
+  --c-info-soft: #e9f2fd;
+  --c-purple: var(--patient-purple);
+  --c-purple-soft: #f0ebfb;
+
+  /* Elevation - subtle only, per the visual direction */
+  --shadow-xs: 0 1px 2px rgb(13 33 54 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(13 33 54 / 0.06), 0 1px 3px rgb(13 33 54 / 0.04);
+  --shadow-md: 0 4px 12px rgb(13 33 54 / 0.07);
+  --shadow-lg: 0 16px 40px rgb(13 33 54 / 0.13);
+
+  /* Portal-driven extras */
+  --ring: 0 0 0 3px var(--c-primary-soft);
+  --grad-hero: var(--patient-grad-hero);
+  --glow-accent: none;
+  --grad-ai: linear-gradient(135deg, #ffffff 0%, #f7fafd 100%);
+
+  /* Text/icon colour placed ON a saturated fill. Needed because the doctor
+     accent is luminous cyan, where white text would fail contrast. */
+  --c-on-primary: #ffffff;
+  --c-on-danger: #ffffff;
+
+  /* Chrome surfaces + the active-nav text, which reads as white on the dark
+     doctor skin and teal on the light patient skin. */
+  --c-sidebar: var(--patient-sidebar);
+  --c-nav-active-text: var(--patient-primary-active);
+}
+
+/* ------------------------------------------- 3. THEME BIND: doctor (dark) */
+
+body.theme-doctor {
+  --c-bg: var(--doctor-bg);
+  --c-surface: var(--doctor-surface);
+  --c-surface-2: var(--doctor-surface-2);
+  --c-surface-3: var(--doctor-elevated);
+  --c-border: var(--doctor-border);
+  --c-border-strong: var(--doctor-border-strong);
+  --c-text: var(--doctor-text);
+  --c-text-muted: var(--doctor-muted);
+  --c-text-subtle: var(--doctor-subtle);
+  --c-primary: var(--doctor-primary);
+  /* Cyan already clears AA as text on the dark skin (9.2:1 worst case), so the
+     dark palette points --c-primary-text straight at the brand hue. */
+  --c-primary-text: var(--doctor-primary);
+  --c-primary-hover: var(--doctor-primary-hover);
+  --c-primary-active: var(--doctor-primary-active);
+  --c-primary-soft: var(--doctor-primary-soft);
+  --c-primary-soft-2: var(--doctor-primary-soft-2);
+  --c-primary-border: var(--doctor-primary-border);
+  --c-success: var(--doctor-success);
+  --c-success-soft: rgb(52 211 153 / 0.14);
+  --c-warning: var(--doctor-amber);
+  --c-warning-soft: rgb(251 191 36 / 0.14);
+  --c-danger: var(--doctor-danger);
+  --c-danger-soft: rgb(248 113 113 / 0.14);
+  --c-info: var(--doctor-info);
+  --c-info-soft: rgb(96 165 250 / 0.14);
+  --c-purple: var(--doctor-purple);
+  --c-purple-soft: rgb(167 139 250 / 0.14);
+
+  --grad-hero: var(--doctor-grad-hero);
+  --glow-accent: var(--doctor-glow-cyan);
+  --grad-ai: var(--doctor-grad-ai);
+
+  /* Cyan fill is far too light for white text; use near-black instead. */
+  --c-on-primary: #04121a;
+  --c-on-danger: #1a0806;
+
+  /*
+    Chart palette. Chart series colours are passed to SVG `fill`, which resolves
+    var() references, so the palette can follow the active skin instead of being
+    hard-coded. Each colour clears 4.5:1 as *text* against --c-surface, because
+    Recharts paints legend labels with the series colour.
+  */
+  --chart-1: #5eead4;
+  --chart-2: #7dd3fc;
+  --chart-3: #c4b5fd;
+  --chart-4: #fcd34d;
+  --chart-5: #fca5a5;
+  --chart-6: #86efac;
+  --chart-grid: rgb(148 163 184 / 0.16);
+  --chart-axis: #7d92a4;
+  --chart-label: #a9bccb;
+
+  --c-sidebar: var(--doctor-sidebar);
+  /* The reference sidebar calls for white icon + white text when active. */
+  --c-nav-active-text: var(--doctor-text);
+
+  /* Dark elevation is carried by borders + inner light, not drop shadows. */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 8px 22px -8px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 56px -20px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+
+/* Light-skin variant of the doctor portal, for users who flip the toggle. */
+body.theme-doctor.is-light {
+  --c-bg: #f4f7f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8fafb;
+  --c-surface-3: #eef3f4;
+  --c-border: #e1e8ec;
+  --c-border-strong: #c9d5db;
+  --c-text: #0f1e2e;
+  --c-text-muted: #55646f;
+  --c-text-subtle: #5d6d78;
+  --c-primary: #0d7d75;
+  --c-primary-text: #0a6661;
+  --c-primary-hover: #0a615b;
+  --c-primary-active: #084d48;
+  --c-primary-soft: #e4f2f0;
+  --c-primary-soft-2: #f0f8f7;
+  --c-primary-border: #a8d3cd;
+  --c-success: #0f7a52;
+  --c-success-soft: #e6f4ec;
+  --c-warning: #8a5a06;
+  --c-warning-soft: #fdf3e0;
+  --c-danger: #b3261e;
+  --c-danger-soft: #fdecea;
+  --c-info: #1c5fa8;
+  --c-info-soft: #e8f1fb;
+  --c-purple: #5b3fa8;
+  --c-purple-soft: #eeeafb;
+  --grad-hero: radial-gradient(120% 160% at 100% 0%, #f0fffc 0%, #ffffff 70%);
+  --glow-accent: none;
+  --grad-ai: linear-gradient(135deg, #ffffff 0%, #f7fafd 100%);
+  --shadow-xs: 0 1px 2px rgb(15 30 46 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(15 30 46 / 0.06), 0 1px 3px rgb(15 30 46 / 0.04);
+  --shadow-md: 0 4px 12px rgb(15 30 46 / 0.07);
+  --shadow-lg: 0 16px 40px rgb(15 30 46 / 0.13);
+  color-scheme: light;
+}
+
+/* ------------------------------------------ 3. THEME BIND: patient (light) */
+
+body.theme-patient {
+  --c-bg: var(--patient-bg);
+  --c-surface: var(--patient-surface);
+  --c-surface-2: var(--patient-surface-2);
+  --c-surface-3: var(--patient-elevated);
+  --c-border: var(--patient-border);
+  --c-border-strong: var(--patient-border-strong);
+  --c-text: var(--patient-text);
+  --c-text-muted: var(--patient-muted);
+  --c-text-subtle: var(--patient-subtle);
+  --c-primary: var(--patient-primary);
+  /* Accessible foreground for text/links/icons drawn in the primary hue.
+     --c-primary is a *fill* colour (it carries --c-on-primary text), and as
+     small text on a light skin it only reached 3.62-3.86:1. This is the same
+     hue darkened until it clears 4.5:1 on white, --c-surface and
+     --c-primary-soft, so the brand stays recognisable and text stays legal. */
+  --c-primary-text: #0a6b78;
+  --c-primary-hover: var(--patient-primary-hover);
+  --c-primary-active: var(--patient-primary-active);
+  --c-primary-soft: var(--patient-primary-soft);
+  --c-primary-soft-2: var(--patient-primary-soft-2);
+  --c-primary-border: var(--patient-primary-border);
+  --c-success: var(--patient-success);
+  --c-success-soft: #e6f5ef;
+  --c-warning: var(--patient-amber);
+  --c-warning-soft: #fdf4e3;
+  --c-danger: var(--patient-danger);
+  --c-danger-soft: #fdeceb;
+  --c-info: var(--patient-info);
+  --c-info-soft: #e9f2fd;
+  --c-purple: var(--patient-purple);
+  --c-purple-soft: #f0ebfb;
+  --grad-hero: var(--patient-grad-hero);
+  --glow-accent: none;
+  --grad-ai: linear-gradient(135deg, #ffffff 0%, #f6fbfd 100%);
+  --c-sidebar: var(--patient-sidebar);
+  --c-nav-active-text: var(--patient-primary-active);
+
+  /* Light-skin chart palette; see the dark-skin note on --chart-1. */
+  --chart-1: #0f6b6b;
+  --chart-2: #1c5fa8;
+  --chart-3: #5b3fa8;
+  --chart-4: #92600a;
+  --chart-5: #b3261e;
+  --chart-6: #157347;
+  --chart-grid: rgb(13 33 54 / 0.1);
+  --chart-axis: #55646f;
+  --chart-label: #55646f;
+  color-scheme: light;
+}
+
+/* Dark-skin variant of the patient portal, for the same toggle. */
+body.theme-patient.is-dark {
+  --c-bg: #070c12;
+  --c-surface: #0d151d;
+  --c-surface-2: #121c26;
+  --c-surface-3: #17232f;
+  --c-border: #1e2b38;
+  --c-border-strong: #2c3d4e;
+  --c-text: #eaf3f9;
+  --c-text-muted: #94a7b7;
+  --c-text-subtle: #7d92a4;
+  --c-primary: #2fd0e0;
+  --c-primary-text: #2fd0e0;
+  --c-primary-hover: #6fe0ec;
+  --c-primary-active: #17a8b8;
+  --c-primary-soft: rgb(47 208 224 / 0.14);
+  --c-primary-soft-2: rgb(47 208 224 / 0.07);
+  --c-primary-border: rgb(47 208 224 / 0.34);
+  --c-success: #34d399;
+  --c-success-soft: rgb(52 211 153 / 0.14);
+  --c-warning: #fbbf24;
+  --c-warning-soft: rgb(251 191 36 / 0.14);
+  --c-danger: #f87171;
+  --c-danger-soft: rgb(248 113 113 / 0.14);
+  --c-info: #60a5fa;
+  --c-info-soft: rgb(96 165 250 / 0.14);
+  --c-purple: #a78bfa;
+  --c-purple-soft: rgb(167 139 250 / 0.14);
+  --grad-hero: radial-gradient(130% 120% at 90% 8%, #0c1f2b 0%, #080e15 55%, #070c12 100%);
+  --glow-accent: 0 0 0 1px rgb(47 208 224 / 0.22), 0 0 34px -8px rgb(47 208 224 / 0.4);
+  --grad-ai: linear-gradient(135deg, #0d1b26 0%, #0d151d 50%, #101d2b 100%);
+  --c-on-primary: #04121a;
+  --c-on-danger: #1a0806;
+  --c-sidebar: #080d14;
+  --c-nav-active-text: var(--c-text);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 8px 22px -8px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 56px -20px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body, var(--font-sans));
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  color: var(--c-text);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Theme-aware scrollbars: the default light scrollbar looks broken on the
+   near-black doctor surfaces. */
+* {
+  scrollbar-color: var(--c-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--c-border-strong);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: var(--r-pill);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--c-text-subtle);
+  background-clip: content-box;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--c-text);
+}
+
+h1 {
+  font-size: var(--fs-2xl);
+}
+h2 {
+  font-size: var(--fs-lg);
+}
+h3 {
+  font-size: var(--fs-md);
+}
+h4 {
+  font-size: var(--fs-base);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--c-primary-text);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Visible, consistent focus ring everywhere (keyboard accessibility). */
+:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* Keyboard focus on already-bordered controls reads better as a halo. */
+.btn:focus-visible,
+.icon-button:focus-visible,
+.user-menu:focus-visible,
+.nav-link:focus-visible,
+.record-tab:focus-visible,
+.topbar__search input:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* --------------------------------------------------------------- utilities */
+
+.muted {
+  color: var(--c-text-muted);
+}
+.subtle {
+  color: var(--c-text-subtle);
+}
+.small {
+  font-size: var(--fs-sm);
+}
+.xsmall {
+  font-size: var(--fs-xs);
+}
+.strong {
+  font-weight: 650;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.center {
+  text-align: center;
+}
+.right {
+  text-align: right;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+/* Slightly airier rhythm for the redesigned dashboard surfaces. */
+.stack-xl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.row-sm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  /* Wrap and shrink: a row of status badges must never widen the page. */
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.row-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Screen-reader-only text that becomes visible when focused (skip link). */
+.skip-link {
+  position: absolute;
+  left: var(--sp-3);
+  top: -60px;
+  z-index: 200;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--c-primary);
+  color: #fff;
+  border-radius: var(--r-sm);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: var(--sp-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

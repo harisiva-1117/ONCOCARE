@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="ORTHOCARE">
+  <defs>
+    <linearGradient id="oc-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#12E0D0"/>
+      <stop offset="0.55" stop-color="#0FB6C9"/>
+      <stop offset="1" stop-color="#3D7BFF"/>
+    </linearGradient>
+    <linearGradient id="oc-fg" x1="10" y1="14" x2="38" y2="36" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#04222A"/>
+      <stop offset="1" stop-color="#06323F"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="48" height="48" rx="14" fill="url(#oc-bg)"/>
+  <rect width="48" height="48" rx="14" fill="none" stroke="#8FF3EA" stroke-opacity="0.45"/>
+
+  <!-- Orthopaedic pulse: a stabilised joint readout, not a generic heartbeat. -->
+  <path d="M9 25.5h5.4l2.6-6.1 4 12.4 3.6-16.2 3.3 9.9H39"
+        stroke="url(#oc-fg)" stroke-width="2.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Joint markers: the two points the pulse is stabilising around. -->
+  <circle cx="24" cy="25.5" r="2.1" fill="#04222A"/>
+  <circle cx="24" cy="25.5" r="4.4" stroke="#04222A" stroke-opacity="0.35" stroke-width="1.1"/>
+</svg>

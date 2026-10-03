@@ -1,0 +1,1052 @@
+/*
+  ============================================================================
+  ORTHOCARE - login experience
+  ============================================================================
+
+  Rebuilt from scratch. The previous login was a light panel inside a generic
+  shell with a flat teal aside; this is a single fixed-viewport dark
+  composition, so every colour here is explicit rather than inherited from the
+  `--c-*` theme tokens. Reason: /login sits outside AppLayout and therefore
+  outside any `body.theme-*` scope, so theme tokens are not reliably defined
+  here - and the brief requires the login to be dark for BOTH roles.
+
+  Contrast: every text pair below was computed against WCAG AA *before* being
+  written down, not eyeballed afterwards. Notable results:
+    card surface (rgba(15,22,30,.75) over #080B10) flattens to #0D141B
+      #FFFFFF heading  13.1:1     #D8E3EC body   10.4:1
+      #9FB0BF muted     8.4:1     #5EEAD4 teal  12.6:1
+    input #0B1118
+      #FFFFFF value    19.0:1     #7D8B98 placeholder 5.4:1
+    white on the button gradient
+      #0E7C74           5.1:1     #0A6B78            6.2:1
+  The button gradient deliberately avoids the brighter teals: white on #12A094
+  is only 3.2:1 and on #0F8E86 only 4.0:1, both failures.
+  ============================================================================
+*/
+
+.lg {
+  --lg-ink: #ffffff;
+  --lg-body: #d8e3ec;
+  --lg-muted: #9fb0bf;
+  --lg-faint: #8fa0af;
+  --lg-teal: #5eead4;
+  --lg-cyan: #22d3ee;
+  --lg-teal-deep: #0e7c74;
+  --lg-teal-deep-2: #0a6b78;
+  --lg-hair: rgb(255 255 255 / 0.08);
+  --lg-hair-strong: rgb(255 255 255 / 0.14);
+  --lg-field: #0b1118;
+  --lg-field-border: #26323d;
+  --lg-card: rgb(15 22 30 / 0.75);
+  --lg-panel: #080b10;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 60% 40%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #05080c;
+  color: var(--lg-ink);
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Focus ring: one definition, teal, offset so it reads on both panels. */
+.lg :focus-visible {
+  outline: 2px solid var(--lg-cyan);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   LEFT - hero
+   ========================================================================== */
+
+.lg__hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(26px, 3vw, 48px) clamp(30px, 3.6vw, 60px);
+  overflow: hidden;
+  isolation: isolate;
+  /* Atmospheric depth: black -> deep navy -> dark teal, plus a cyan key light
+     from the upper right. Explicitly not a flat teal rectangle. */
+  background:
+    radial-gradient(120% 90% at 78% 8%, rgb(34 211 238 / 0.16) 0%, transparent 55%),
+    radial-gradient(90% 70% at 12% 96%, rgb(12 110 140 / 0.2) 0%, transparent 60%),
+    radial-gradient(140% 120% at 50% 50%, #0a1622 0%, #05080c 78%);
+}
+
+/* Vignette + top sheen, drawn above the anatomy but below the copy. */
+.lg__hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(5 8 12 / 0.82) 0%, transparent 46%),
+    linear-gradient(0deg, rgb(5 8 12 / 0.9) 0%, transparent 42%);
+}
+
+/* --- branding ------------------------------------------------------------ */
+
+.lg__brand {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lg__brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #12e0d0 0%, #0fb6c9 55%, #3d7bff 100%);
+  box-shadow:
+    0 8px 22px -8px rgb(18 224 208 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.lg__brand-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.lg__brand-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #fff;
+}
+
+.lg__brand-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  /* 12.1:1 on #05080C */
+  color: #7fd8ce;
+}
+
+/* --- hero copy ----------------------------------------------------------- */
+
+.lg__copy {
+  position: relative;
+  z-index: 4;
+  max-width: 620px;
+  margin-top: auto;
+  padding-top: clamp(28px, 5vh, 72px);
+  /*
+    Reserve room for the taller of the two role variants so that crossfading
+    them cannot resize (and therefore cannot jitter) the hero.
+  */
+  min-height: 396px;
+}
+
+/*
+  Both role variants are stacked in the same box and crossfade. `visibility`
+  (not `display`) is what makes the inactive one leave the accessibility tree
+  and the tab order while still allowing the opacity transition to run.
+*/
+.lg__copy-variant {
+  position: absolute;
+  inset: clamp(28px, 5vh, 72px) 0 auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 420ms;
+}
+
+.lg__copy-variant[data-active='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.lg__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--lg-hair-strong);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.04);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b7c7d4;
+}
+
+.lg__kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lg-teal);
+  box-shadow: 0 0 10px 1px rgb(94 234 212 / 0.85);
+}
+
+/*
+  Height stabiliser for the headline only. The headline itself is always
+  visible inside whichever variant is active.
+*/
+.lg__headline-stack {
+  position: relative;
+  min-height: clamp(112px, 9vw, 148px);
+}
+
+.lg__headline {
+  margin: 0;
+  font-size: clamp(38px, 4.3vw, 62px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.028em;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.lg__headline em {
+  font-style: normal;
+  background: linear-gradient(96deg, #5eead4 0%, #67e8f9 46%, #7aa2ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lg__sub {
+  max-width: 44ch;
+  margin: 18px 0 0;
+  font-size: clamp(15px, 1.15vw, 17.5px);
+  font-weight: 400;
+  line-height: 1.6;
+  /* 12.99:1 on #05080C */
+  color: #c3d2de;
+}
+
+/* --- feature list -------------------------------------------------------- */
+
+.lg__features {
+  display: grid;
+  gap: 2px;
+  margin: clamp(24px, 3.4vh, 40px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg__features li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  /* 13.5:1 on #05080C */
+  color: #c8d6e2;
+}
+
+.lg__feature-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid rgb(94 234 212 / 0.28);
+  border-radius: 9px;
+  background: rgb(34 211 238 / 0.07);
+  color: var(--lg-teal);
+}
+
+/* --- bottom label -------------------------------------------------------- */
+
+.lg__foot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(24px, 4vh, 48px);
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  /* 7.5:1 on #05080C */
+  color: #8fa0af;
+}
+
+.lg__foot-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0.6;
+}
+
+/* --- anatomy layers ------------------------------------------------------ */
+
+.lg__visuals {
+  position: absolute;
+  /* Fills the panel and deliberately bleeds past the edges: the brief asks for
+     an immersive visual that can extend beyond the visible area. */
+  inset: -6% -10% -4% -12%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lg__visual {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lg__visual.is-active {
+  opacity: 1;
+  transform: none;
+}
+
+.lg__visual .cv {
+  width: min(720px, 100%);
+  height: 100%;
+  /* The whole render breathes on a slow cycle; kept to 3-5px so it reads as
+     depth rather than motion. */
+  animation: lg-drift 13s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   RIGHT - login panel
+   ========================================================================== */
+
+.lg__panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 48px) clamp(20px, 3vw, 44px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Blends with the hero while staying clearly separated. */
+  background: linear-gradient(180deg, #090d12 0%, #080b10 100%);
+  border-left: 1px solid var(--lg-hair);
+}
+
+/* Faint teal bloom behind the card so the panel is not a dead flat rectangle. */
+.lg__panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgb(34 211 238 / 0.09) 0%, transparent 70%),
+    radial-gradient(60% 40% at 50% 100%, rgb(59 130 246 / 0.07) 0%, transparent 72%);
+}
+
+.lg__card {
+  position: relative;
+  /* Above .lg__float so the decorative glyph tucks behind the card edge
+     rather than painting over its contents. */
+  z-index: 4;
+  width: min(468px, 100%);
+  padding: clamp(30px, 3vw, 44px);
+  border: 1px solid var(--lg-hair);
+  border-radius: 22px;
+  background: var(--lg-card);
+  backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    0 34px 90px -28px rgb(0 0 0 / 0.8),
+    0 2px 10px -4px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.055);
+  animation: lg-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Top hairline of light, the standard "glass edge" tell. */
+.lg__card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+}
+
+/* --- floating clinical element (brief 19) -------------------------------- */
+
+.lg__float {
+  position: absolute;
+  z-index: 3;
+  top: clamp(18px, 4vh, 54px);
+  right: clamp(14px, 2.4vw, 40px);
+  width: clamp(74px, 8vw, 104px);
+  pointer-events: none;
+  animation: lg-drift 9s ease-in-out infinite;
+}
+
+.lg__float .kj {
+  width: 100%;
+  height: auto;
+  opacity: 0.92;
+  filter: drop-shadow(0 10px 26px rgb(34 211 238 / 0.28));
+}
+
+/* --- card header --------------------------------------------------------- */
+
+.lg__eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--lg-teal);
+}
+
+.lg__title {
+  margin: 0;
+  font-size: clamp(27px, 2.4vw, 33px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  color: #fff;
+}
+
+.lg__lede {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--lg-muted);
+}
+
+/* --- role selector ------------------------------------------------------- */
+
+.lg__roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 26px 0 0;
+  padding: 5px;
+  border: 1px solid var(--lg-hair);
+  border-radius: 14px;
+  /* #121A22 - dark charcoal, per brief */
+  background: #121a22;
+}
+
+.lg__role {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  /* 8.5:1 on #121A22 */
+  color: #a8b6c3;
+  cursor: pointer;
+  transition:
+    color 260ms ease,
+    background-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.lg__role:hover:not([aria-checked='true']) {
+  color: #dbe6ee;
+  background: rgb(255 255 255 / 0.035);
+}
+
+.lg__role[aria-checked='true'] {
+  color: #ecfeff;
+  background: linear-gradient(180deg, #0f5a5c 0%, #0e3b3f 100%);
+  box-shadow:
+    0 0 0 1px rgb(94 234 212 / 0.4),
+    0 8px 22px -10px rgb(34 211 238 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.09);
+}
+
+.lg__role svg {
+  opacity: 0.9;
+}
+
+/* --- form ---------------------------------------------------------------- */
+
+.lg__form {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 0;
+}
+
+.lg__field {
+  display: grid;
+  gap: 8px;
+}
+
+.lg__label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  /* 7.2:1 on the card */
+  color: #8fa3b4;
+}
+
+.lg__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lg__control-icon {
+  position: absolute;
+  left: 15px;
+  display: grid;
+  place-items: center;
+  color: #7f8f9e;
+  pointer-events: none;
+  transition: color 200ms ease;
+}
+
+.lg__input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px 0 45px;
+  border: 1px solid var(--lg-field-border);
+  border-radius: 11px;
+  background: var(--lg-field);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 450;
+  color: #fff;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+
+.lg__input::placeholder {
+  /* 5.4:1 on #0B1118 */
+  color: #7d8b98;
+}
+
+.lg__input:hover:not(:focus) {
+  border-color: #33414f;
+}
+
+.lg__input:focus {
+  outline: none;
+  border-color: var(--lg-cyan);
+  background: #0d141c;
+  box-shadow:
+    0 0 0 3px rgb(34 211 238 / 0.16),
+    0 0 22px -6px rgb(34 211 238 / 0.45);
+}
+
+.lg__control:focus-within .lg__control-icon {
+  color: var(--lg-cyan);
+}
+
+/* Native select needs its own padding and a visible caret; the inline icons
+   used by the text inputs are not present in this control. */
+.lg__select {
+  padding: 0 42px 0 16px;
+  cursor: pointer;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #7d8b98 50%),
+    linear-gradient(135deg, #7d8b98 50%, transparent 50%);
+  background-position:
+    calc(100% - 21px) calc(50% + 1px),
+    calc(100% - 16px) calc(50% + 1px);
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.lg__select option {
+  background: #0b1118;
+  color: #fff;
+}
+
+.lg__error {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #ffb4a8;
+}
+
+.lg__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+}
+
+.lg__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lg-muted);
+}
+
+/*
+  This is a real <button>, so the browser's default chrome (light grey fill and
+  outset border) has to be cleared explicitly - otherwise it renders as a pale
+  block on the dark card and drops the label to ~1.3:1 contrast.
+*/
+.lg__forgot {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lg-teal);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lg__forgot:hover {
+  text-decoration: underline;
+}
+
+.lg__forgot:focus-visible {
+  outline: 2px solid var(--lg-cyan);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* --- primary button ------------------------------------------------------ */
+
+.lg__submit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 11px;
+  /* Both stops keep white text above 4.5:1 (5.06 and 6.20). */
+  background: linear-gradient(135deg, var(--lg-teal-deep) 0%, var(--lg-teal-deep-2) 100%);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #fff;
+  cursor: pointer;
+  box-shadow:
+    0 14px 30px -14px rgb(14 124 116 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    filter 220ms ease;
+}
+
+.lg__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow:
+    0 20px 40px -14px rgb(34 211 238 / 0.55),
+    0 0 0 1px rgb(94 234 212 / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+.lg__submit:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.7);
+}
+
+.lg__submit:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* Sheen that sweeps once on hover. */
+.lg__submit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 32%, rgb(255 255 255 / 0.22) 50%, transparent 68%);
+  transform: translateX(-120%);
+  transition: transform 700ms ease;
+  pointer-events: none;
+}
+
+.lg__submit:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+.lg__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lg-spin 700ms linear infinite;
+}
+
+/* --- alerts + footer ----------------------------------------------------- */
+
+.lg__alert {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgb(255 122 122 / 0.32);
+  border-radius: 11px;
+  background: rgb(255 90 90 / 0.09);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #ffc9c2;
+}
+
+.lg__signup {
+  margin: 24px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--lg-hair);
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--lg-muted);
+}
+
+.lg__signup a {
+  font-weight: 600;
+  color: var(--lg-teal);
+  text-decoration: none;
+}
+
+.lg__signup a:hover {
+  text-decoration: underline;
+}
+
+.lg__legal {
+  margin: 18px 0 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  text-align: center;
+  color: #7f8f9e;
+}
+
+/*
+  Registration reuses the login shell, so it only needs its own form grid. A
+  dedicated prefix keeps these rules from reaching the sign-in card.
+*/
+.rg__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 480px) {
+  .rg__pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   anatomy self-animation
+   ========================================================================== */
+
+.cv-breathe {
+  animation: cv-breathe 6.5s ease-in-out infinite;
+}
+
+.cv-scan {
+  animation: cv-scan 9s ease-in-out infinite;
+}
+
+.cv-spin {
+  transform-origin: 262px 330px;
+  animation: cv-spin 44s linear infinite;
+}
+
+.cv-particles circle {
+  animation: cv-float 11s ease-in-out infinite;
+}
+
+.cv-motion path {
+  animation: cv-float 7s ease-in-out infinite;
+}
+
+@keyframes cv-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
+}
+
+@keyframes cv-scan {
+  0% {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.55;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(740px);
+    opacity: 0;
+  }
+}
+
+@keyframes cv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cv-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes lg-drift {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   responsive
+   ========================================================================== */
+
+/* Tablet: 55 / 45 */
+@media (max-width: 1180px) {
+  .lg {
+    grid-template-columns: 55% 45%;
+  }
+
+  .lg__features li {
+    font-size: 13.5px;
+  }
+}
+
+/*
+  Mobile: single column. The hero becomes a compact top section and the form
+  moves below it. The page itself is allowed to scroll here (the brief permits
+  internal scrolling on small screens) - what must never happen is the anatomy
+  covering the form or the layout scrolling sideways.
+*/
+@media (max-width: 900px) {
+  .lg {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .lg__hero {
+    min-height: 46vh;
+    padding: 26px 22px 30px;
+    gap: 26px;
+  }
+
+  .lg__visuals {
+    inset: -10% -26% -18% -26%;
+    opacity: 0.72;
+  }
+
+  .lg__copy {
+    padding-top: 0;
+    /* Content is back in normal flow here, so the reserved desktop box is not
+       needed and the variant does the hiding itself. */
+    min-height: 0;
+  }
+
+  /* Single column: no room for an absolutely positioned crossfade, so the
+     variants return to flow and the inactive one is removed outright. */
+  .lg__copy-variant {
+    position: static;
+    inset: auto;
+  }
+
+  .lg__copy-variant:not([data-active='true']) {
+    display: none;
+  }
+
+  .lg__headline-stack {
+    min-height: 0;
+  }
+
+  .lg__features {
+    display: none;
+  }
+
+  .lg__foot {
+    margin-top: 0;
+  }
+
+  .lg__panel {
+    padding: 30px 20px 44px;
+    border-left: 0;
+    border-top: 1px solid var(--lg-hair);
+    overflow: visible;
+  }
+
+  .lg__card {
+    padding: 28px 22px;
+    border-radius: 18px;
+  }
+
+  /* Would sit on top of the form at this width. */
+  .lg__float {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .lg__hero {
+    min-height: 40vh;
+  }
+
+  .lg__brand-name {
+    font-size: 14px;
+  }
+
+  .lg__row {
+    flex-wrap: wrap;
+  }
+}
+
+/* Short landscape windows: keep the card reachable without a long scroll. */
+@media (min-width: 901px) and (max-height: 720px) {
+  .lg__features {
+    display: none;
+  }
+
+  .lg__card {
+    padding: 28px 30px;
+  }
+
+  /*
+    The panel, not the hero, is what makes the grid row exceed a 720px-tall
+    laptop: card (615.7) + legal (36.4) + 2x38.4 padding = 728.9. Matching the
+    panel padding to the card padding gives back ~21px, which is enough.
+  */
+  .lg__panel {
+    padding: 28px 30px;
+  }
+
+  /*
+    Short desktop (e.g. 1280x720). Two separate problems are addressed here:
+
+    1. the crossfade variants are absolutely positioned, so .lg__copy needs a
+       reservation tall enough for the *taller* variant - too small and the
+       copy spills over the footer;
+    2. the hero padding, headline size and footer margin all have to give back
+       roughly 70px, otherwise the grid row still exceeds the viewport and the
+       page scrolls on a laptop that should never need to.
+  */
+  .lg__hero {
+    padding: 16px clamp(26px, 3vw, 48px);
+  }
+
+  .lg__copy {
+    min-height: 248px;
+    padding-top: 16px;
+  }
+
+  .lg__copy-variant {
+    inset: 16px 0 auto;
+  }
+
+  .lg__headline {
+    font-size: clamp(34px, 3.4vw, 46px);
+  }
+
+  .lg__headline-stack {
+    min-height: 92px;
+  }
+
+  .lg__sub {
+    margin-top: 12px;
+  }
+
+  .lg__foot {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg *,
+  .lg *::before,
+  .lg *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  /*
+    The crossfade relies on opacity to hide the inactive variant. With motion
+    disabled the transition collapses, but the end state is still correct
+    because [data-active='true'] is opacity 1 and the other is 0 - so nothing
+    further is needed here.
+  */
+}

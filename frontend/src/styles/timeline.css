@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Clinical timeline
+   Vertical rail + one button per event. The row, its dot, its heading and its
+   description card are a single hit target.
+   ========================================================================== */
+
+.timeline {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 var(--sp-6);
+  list-style: none;
+}
+
+/* Connector line, running between the first and last dot. */
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-border);
+}
+
+.timeline__row {
+  position: relative;
+  /*
+   * Row padding supplies the gap between one event's description card and the
+   * next event's type label. It is small because the new type line already adds
+   * vertical rhythm inside each event.
+   */
+  padding-bottom: var(--sp-1);
+}
+
+.timeline__row:last-child {
+  padding-bottom: 0;
+}
+
+/*
+ * The row resets the browser's button styling so it keeps the appearance it had
+ * as a plain block, and only adds pointer, hover and focus affordances.
+ *
+ * The negative left margin + matching padding makes the row bleed one gutter
+ * width into the rail, so the status dot - which sits outside the text column -
+ * is inside the button's hit area too. Content stays exactly where it was.
+ */
+.timeline__item {
+  position: relative;
+  display: block;
+  width: calc(100% + var(--sp-6));
+  margin-left: calc(-1 * var(--sp-6));
+  padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-6);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.timeline__item:hover {
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+}
+
+.timeline__item:hover .timeline__card {
+  background: var(--c-surface);
+  border-color: var(--c-border-strong);
+}
+
+/* The date currently open in the drawer, so the doctor can see where they are. */
+.timeline__item--active,
+.timeline__item--active:hover {
+  background: var(--c-primary-soft-2);
+  border-color: var(--c-primary-border);
+}
+
+/* ------------------------------------------------------------------- dot */
+
+.timeline__dot {
+  position: absolute;
+  /* Centred on the connector line: the line sits at x=9 with a 2px width
+     (centre x=10), and the 12px dot starts 5px in so its centre is x=11 (near 10). */
+  left: 5px;
+  top: 18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--c-surface);
+  background: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary-border);
+}
+
+/* Tone by record kind. The visible type label carries the same information, so
+   colour is never the only signal. */
+.timeline__dot--primary {
+  background: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary-border);
+}
+.timeline__dot--success {
+  background: var(--c-success);
+  box-shadow: 0 0 0 1px var(--c-success-soft);
+}
+.timeline__dot--info {
+  background: var(--c-info);
+  box-shadow: 0 0 0 1px var(--c-info-soft);
+}
+.timeline__dot--purple {
+  background: var(--c-purple);
+  box-shadow: 0 0 0 1px var(--c-purple-soft);
+}
+.timeline__dot--warning {
+  background: var(--c-warning);
+  box-shadow: 0 0 0 1px var(--c-warning-soft);
+}
+.timeline__dot--danger {
+  background: var(--c-danger);
+  box-shadow: 0 0 0 1px var(--c-danger-soft);
+}
+.timeline__dot--neutral {
+  background: var(--c-text-subtle);
+  box-shadow: 0 0 0 1px var(--c-border);
+}
+
+/* ----------------------------------------------------------------- head */
+
+/*
+ * Heading and date share a line when there is room and wrap when there is not.
+ * `min-width: 0` lets a long title wrap instead of forcing the row wider than
+ * its column, which is what previously produced horizontal overflow.
+ */
+.timeline__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  flex-wrap: wrap;
+}
+
+/*
+ * The type label and title always share the first line: `flex-wrap` is
+ * deliberately off here so a long title wraps its own text instead of being
+ * pushed onto a second line. That keeps the dot - which is aligned to the first
+ * line - level with the start of every title, at every width.
+ */
+.timeline__heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.timeline__type {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.timeline__type svg {
+  color: var(--c-primary-text);
+}
+
+.timeline__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.timeline__time {
+  flex: 0 0 auto;
+  /* Pushes the date to the right edge while it shares the heading's line. */
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- card */
+
+/*
+ * The row is a <button>, so its children must stay phrasing content - they are
+ * <span>s, which default to `display: inline`. An inline box ignores vertical
+ * margins and does not open vertical space for its padding, so the card's
+ * background and border painted straight over the heading above. Declaring the
+ * block explicitly is what puts the description *below* the heading in normal
+ * document flow.
+ */
+.timeline__card {
+  display: block;
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--c-text-muted);
+  overflow-wrap: anywhere;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.timeline__source {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-subtle);
+}
+
+/* On a narrow column the date cannot share the heading's line, so it drops
+   underneath and reads as a left-aligned continuation. */
+@media (max-width: 40rem) {
+  .timeline__time {
+    margin-left: 0;
+  }
+}

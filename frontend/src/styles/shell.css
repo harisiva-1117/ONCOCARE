@@ -1,0 +1,305 @@
+/* ==========================================================================
+   Shell chrome: sidebar, topbar, page header, record tabs
+   Distinct from layout.css, which keeps the grid plumbing and breakpoints.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ brand */
+
+.brand__mark {
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 8px rgb(13 125 117 / 0.28);
+}
+
+.brand__name {
+  color: var(--c-text);
+  letter-spacing: -0.015em;
+}
+
+.brand__sub {
+  color: var(--c-primary-text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+/*
+ * The sidebar sits one surface step away from the page background so the depth
+ * ladder reads: background -> sidebar -> card -> elevated -> drawer. It is a
+ * dedicated token per skin rather than a generic neutral.
+ */
+.sidebar {
+  background: var(--c-sidebar);
+}
+
+.sidebar__brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) 0 0;
+}
+.sidebar__close {
+  margin-left: auto;
+  display: none;
+}
+
+/* ------------------------------------------------------------- nav links */
+
+.nav-link {
+  position: relative;
+  padding: 9px var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--c-text-muted);
+  font-weight: 500;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.nav-link:hover {
+  background: var(--c-surface-3);
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+/*
+ * Active state: a left rail plus a soft teal fill. The rail is decorative, so
+ * it is hidden from assistive tech and the link itself carries `aria-current`
+ * from react-router's NavLink.
+ */
+.nav-link.is-active {
+  background: var(--c-primary-soft);
+  color: var(--c-nav-active-text);
+  font-weight: 620;
+}
+
+/* The active icon matches the active label so the row reads as one unit. */
+.nav-link.is-active svg {
+  color: var(--c-nav-active-text);
+}
+
+.nav-link.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: var(--c-primary);
+}
+
+.nav-link svg {
+  flex-shrink: 0;
+  color: var(--c-text-subtle);
+  transition: color 0.14s ease;
+}
+
+.nav-link:hover svg,
+.nav-link.is-active svg {
+  color: var(--c-primary-text);
+}
+
+.sidebar__section {
+  padding: var(--sp-5) var(--sp-3) var(--sp-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.sidebar__footer {
+  background: var(--c-sidebar);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+/* Signed-in identity block, per the reference sidebar footer. */
+.sidebar__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.sidebar__identity:hover {
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+}
+
+.sidebar__identity-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.sidebar__identity-name {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--c-text);
+}
+
+.sidebar__identity-role {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+/* ----------------------------------------------------------------- topbar */
+
+/* Glass topbar. Derived from the surface colour so it stays translucent on the
+   light patient skin and dark glass on the doctor skin. */
+.topbar {
+  background: color-mix(in srgb, var(--c-surface) 86%, transparent);
+  backdrop-filter: blur(14px);
+  border-color: var(--c-border);
+}
+
+.topbar__search input {
+  padding-left: 36px;
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.topbar__search input:hover {
+  border-color: var(--c-border-strong);
+}
+
+/* Only show the halo once the field is actually being typed into. */
+.topbar__search input:focus {
+  background: var(--c-surface);
+  border-color: var(--c-primary-text);
+  box-shadow: var(--ring);
+}
+
+.topbar__search-icon {
+  left: 11px;
+  color: var(--c-text-subtle);
+}
+
+.topbar__divider {
+  width: 1px;
+  height: 24px;
+  background: var(--c-border);
+  flex-shrink: 0;
+}
+
+.user-menu {
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.user-menu:hover {
+  border-color: var(--c-border-strong);
+  background: var(--c-surface-3);
+}
+
+.user-menu__name {
+  color: var(--c-text);
+}
+
+.user-menu__role {
+  color: var(--c-primary-text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.avatar {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-active);
+  letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------- record tabs */
+
+/*
+ * Horizontal, scrollable record switcher. A tab bar rather than a grid of
+ * buttons because these switch the panel below instead of navigating away.
+ */
+.record-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.record-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 7px var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.record-tab:hover {
+  background: var(--c-surface-3);
+  color: var(--c-text);
+}
+
+.record-tab[aria-selected='true'] {
+  background: var(--c-surface);
+  color: var(--c-nav-active-text);
+  font-weight: 620;
+  box-shadow: var(--shadow-xs);
+}
+
+.record-tab__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface-3);
+  color: var(--c-text-subtle);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.record-tab[aria-selected='true'] .record-tab__count {
+  background: var(--c-primary-soft);
+  color: var(--c-nav-active-text);
+}
+
+/* Keeps the selected tab visible when the bar scrolls on narrow screens. */
+.record-tabs__lead {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------ mobile sidebar */
+
+@media (max-width: 900px) {
+  .sidebar__close {
+    display: grid;
+  }
+
+  .topbar {
+    background: var(--c-surface);
+  }
+
+  /* The scrim plus a close button already covers dismissal; no extra hint. */
+  .record-tabs {
+    padding: 3px;
+  }
+}

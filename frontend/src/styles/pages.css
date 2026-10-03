@@ -1,0 +1,721 @@
+/* ==========================================================================
+   Page-level layouts: auth, dashboards, timelines, charts
+   ========================================================================== */
+
+
+/* ------------------------------------------------------------- dashboard */
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0;
+  background: linear-gradient(180deg, rgba(15,30,46,0.04) 0%, rgba(15,30,46,0.02) 100%);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.stat-strip__cell {
+  background: var(--c-surface);
+  padding: var(--sp-5) var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-right: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--c-border);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.stat-strip__cell:hover {
+  background: var(--c-surface-2);
+}
+
+.stat-strip__cell:nth-child(3n) {
+  border-right: none;
+}
+
+.stat-strip__value {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.stat-strip__label {
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+  font-weight: 600;
+}
+
+.stat-strip__hint {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.list-reset {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+.list-item__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.list-item__title {
+  font-weight: 600;
+  font-size: var(--fs-base);
+}
+
+.list-item__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.list-item__trailing {
+  /* Must be allowed to shrink and wrap. With flex-shrink:0 a pair of
+     nowrap badges forced the whole dashboard wider than the viewport. */
+  flex-shrink: 1;
+  min-width: 0;
+  text-align: right;
+}
+
+/* Patient list: the "last consultation" cell is the one column allowed to
+   absorb leftover width, and it truncates rather than stretching the table. */
+.table__reason {
+  max-width: 320px;
+}
+
+@media (max-width: 560px) {
+  /* Below this width the trailing badges read better left-aligned on their own
+     line than squeezed beside the title. */
+  .list-item {
+    flex-wrap: wrap;
+  }
+
+  .list-item__trailing {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+.dot-sep::before {
+  content: '·';
+  margin-right: var(--sp-2);
+  color: var(--c-border-strong);
+}
+
+/* --------------------------------------------------------- patient header */
+
+.patient-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.patient-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted);
+}
+
+.patient-hero__meta-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* -------------------------------------------------- date-detail drawer */
+.drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(15 30 46 / 36%);
+  backdrop-filter: blur(1px);
+  animation: fade-in 140ms ease;
+}
+
+/*
+ * A wide side panel rather than a modal sheet: at 560px the clinical timeline
+ * behind it stays visible and readable, which is the point of a date drill-down.
+ * It drops to full width on small screens.
+ */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw);
+  background: var(--c-surface);
+  border-left: 1px solid var(--c-border);
+  box-shadow: -18px 44px 60px rgb(15 30 46 / 0.16);
+  animation: slide-in 180ms ease;
+}
+
+.drawer__header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+}
+
+.drawer__date {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* The single scrolling region: the header and the AI action bar stay put. */
+.drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+}
+
+/*
+ * Sticky action bar. It only holds the date-level AI action and its status, so
+ * it never grows enough to need its own scroll - the summary itself renders at
+ * the end of the body, directly under the records it describes.
+ */
+.drawer__footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  box-shadow: 0 -6px 16px rgb(15 30 46 / 0.05);
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.drawer-section__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+.drawer-section__title svg {
+  color: var(--c-primary-text);
+}
+
+/* Documents sit above the clinical sections in the draft outline, so they get
+   the same spacing treatment whichever order they land in. */
+.drawer-section--documents {
+  gap: var(--sp-3);
+}
+
+.count-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.count-strip li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 10px;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.count-strip strong {
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+}
+
+.record {
+  padding: var(--sp-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+/* The record the doctor actually clicked, so the panel answers "this one". */
+.record--selected {
+  border-color: var(--c-primary-border);
+  background: var(--c-primary-soft);
+}
+
+.record__field {
+  margin-top: 6px;
+}
+
+.record__label {
+  display: block;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-subtle);
+}
+
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-item {
+  padding: var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.doc-item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+/* Actions wrap under the filename rather than squeezing it on narrow panels. */
+.doc-item__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.interp {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--c-border);
+}
+
+.viewer-frame {
+  width: 100%;
+  height: min(66vh, 620px);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+}
+
+.viewer-frame--loading {
+  display: grid;
+  place-items: center;
+}
+
+.viewer-image {
+  max-width: 100%;
+  max-height: min(66vh, 620px);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+/* ---------------------------------------------------------- AI summary */
+
+/* Progress list under the AI action. Shown only while a summary is generating,
+   so the action bar never sits permanently taller than the button. */
+.summary-steps {
+  margin: 0;
+  padding-left: var(--sp-4);
+  max-height: 96px;
+  overflow-y: auto;
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+}
+
+.summary-steps__item--done {
+  color: var(--c-success);
+  text-decoration: line-through;
+}
+
+.summary-steps__item--active {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.summary {
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.summary__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-primary-soft-2);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--c-primary-active);
+}
+
+.summary__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.summary-block h4 {
+  margin: 0 0 4px;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-text-subtle);
+}
+
+.summary-list {
+  margin: 0;
+  padding-left: var(--sp-4);
+  font-size: var(--fs-sm);
+}
+
+.summary-list li + li {
+  margin-top: 4px;
+}
+
+.summary-list__source {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+}
+
+.summary__disclaimer {
+  margin: 0;
+  padding: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-warning-soft);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ charts */
+
+.chart-frame {
+  width: 100%;
+  height: 232px;
+}
+
+.chart-frame--tall {
+  height: 300px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+}
+
+.chart-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend__swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.chart-tooltip {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-sm);
+}
+
+.chart-tooltip__label {
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+
+.chart-tooltip__value {
+  color: var(--c-text-muted);
+}
+
+/* --------------------------------------------------------------- records */
+
+.record {
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.record__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+
+.record__name {
+  font-weight: 650;
+}
+
+.record__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.record__field-label {
+  font-size: var(--fs-xs);
+  color: var(--c-text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 650;
+}
+
+.record__field-value {
+  font-weight: 570;
+}
+
+/* ------------------------------------------------------------- documents */
+
+/* The upload dropzone itself lives in patient.css, next to the DocumentUpload
+   component; only the documents-page row styles belong here. */
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.doc-row__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--c-surface-2);
+  color: var(--c-text-muted);
+}
+
+.doc-row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------ responsive */
+
+@media (max-width: 1080px) {
+  .split-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --sidebar-w: 0px;
+  }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'topbar'
+      'main';
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 272px;
+    z-index: 80;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .nav-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(16, 32, 44, 0.4);
+    border: none;
+  }
+
+  .nav-toggle {
+    display: grid;
+  }
+
+  .topbar {
+    padding: 0 var(--sp-4);
+  }
+
+  .topbar__search {
+    display: none;
+  }
+
+  .main__inner {
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-menu__name,
+  .user-menu__role {
+    display: none;
+  }
+
+  .page-header {
+    margin-bottom: var(--sp-4);
+  }
+
+  /* A date drill-down is the whole screen on a phone, so the drawer goes
+     full-bleed and loses its shadow. */
+  .drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .drawer__header,
+  .drawer__body,
+  .drawer__footer {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+}
+
+@media (max-width: 560px) {
+  .filter-bar {
+    padding: var(--sp-3) var(--sp-4);
+  }
+
+  .filter-bar .field {
+    min-width: 100%;
+  }
+
+  .card__header,
+  .card__body {
+    padding: var(--sp-4);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--sp-3);
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .modal__footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal__footer .btn {
+    width: 100%;
+  }
+}

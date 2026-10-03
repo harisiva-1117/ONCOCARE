@@ -1,0 +1,31 @@
+# --- web framework ---
+# fastapi>=0.110 pulls starlette 1.x, which is incompatible with 0.110's router API.
+fastapi==0.142.2
+uvicorn[standard]==0.52.3
+python-multipart>=0.0.9
+
+# --- database ---
+SQLAlchemy>=2.0,<2.1
+alembic>=1.13
+psycopg2-binary>=2.9.9
+
+# --- settings / validation ---
+pydantic>=2.7,<3
+pydantic-settings>=2.3
+python-dotenv>=1.0.1
+email-validator>=2.1
+
+# --- security ---
+python-jose[cryptography]>=3.3
+passlib[bcrypt]==1.7.4
+# passlib 1.7.4 reads the removed ``__about__`` attribute of bcrypt 4.1+
+bcrypt==4.0.1
+
+# --- testing ---
+httpx>=0.27
+pytest>=8.0
+
+# --- document text extraction ---
+# Pure-python PDF text reader. Used by the OCR provider so AI summarisation and
+# document interpretation can read real content out of uploaded PDFs.
+pypdf>=4.2
