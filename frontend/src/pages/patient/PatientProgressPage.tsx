@@ -148,7 +148,10 @@ export default function PatientProgressPage() {
             </Card>
 
             <Card title="Recovery journey" subtitle="Built from the visits, tests and follow-ups on your file">
-              <RecoveryProgress events={data.recent_care_events} />
+              <RecoveryProgress
+                events={data.recent_care_events}
+                score={readiness.data?.readiness_score ?? null}
+              />
             </Card>
 
             <Card

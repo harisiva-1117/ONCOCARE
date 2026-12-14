@@ -7,38 +7,22 @@ import { AnatomyHero, JointVisualization } from '@/components/medical/MedicalVis
 type AnatomyVariant = React.ComponentProps<typeof AnatomyVisual>['variant']
 
 interface DashboardHeroProps {
-  /** Small uppercase line above the title, e.g. "Good afternoon,". */
   eyebrow?: string
-  /** Main greeting, e.g. "Dr. Anita Rao". */
   title: string
-  /** One supporting line under the title. */
   subtitle?: string
-  /** The positioning statement, e.g. "Your clinical workspace". */
   strapline?: string
-  /** Primary + secondary calls to action. */
   actions?: { label: string; to: string; variant?: 'primary' | 'secondary' }[]
-  /** Which anatomy visual occupies the dedicated visual region. */
   variant?: AnatomyVariant
-  /**
-   * Floating anatomical callout, e.g. { title: 'Knee Joint', parts: [...] }.
-   * Rendered inside the visual region only, never over the copy.
-   */
-  callout?: { title: string; parts: string[]; linkLabel?: string }
-  /**
-   * Optional real content shown alongside the anatomy figure (e.g. the patient's
-   * focus area). It is deliberately NOT inside the decorative aria-hidden region,
-   * because it carries information the user needs to read.
-   */
+  portal?: 'doctor' | 'patient'
+  callout?: { title: string; parts: string[]; linkLabel?: string; onOpen3D?: () => void }
   side?: ReactNode
+  children?: ReactNode
 }
 
 /**
- * Doctor dashboard hero.
- *
- * Layout is a two-column grid: copy on the left, a large anatomy visualisation
- * in a dedicated column on the right. The imagery is never a background layer,
- * so clinical text keeps full contrast at every breakpoint. Below the tablet
- * breakpoint the visual moves under the copy and dims.
+ * Reference-matched Dashboard Hero band.
+ * Left column holds greeting + optional embedded KPI grid (`children`);
+ * Right column holds the large 3D medical visualization + anatomical callout / focus card.
  */
 export function DashboardHero({
   eyebrow,
@@ -47,8 +31,10 @@ export function DashboardHero({
   strapline,
   actions,
   variant = 'knee',
+  portal = 'doctor',
   callout,
   side,
+  children,
 }: DashboardHeroProps) {
   return (
     <section className="hero" aria-label={title}>
@@ -71,15 +57,12 @@ export function DashboardHero({
             ))}
           </div>
         ) : null}
+
+        {children ? <div className="hero__kpis">{children}</div> : null}
       </div>
 
-      {/*
-        The anatomy figure itself is decorative, so only the figure is hidden
-        from assistive tech. `side` sits outside that region because it carries
-        real, readable content.
-      */}
       <div className="hero__visual">
-        <AnatomyHero variant={variant} size="xl" animated />
+        <AnatomyHero variant={variant} size="xl" animated portal={portal} />
 
         {callout ? (
           <div className="hero__callout">
@@ -87,6 +70,7 @@ export function DashboardHero({
               title={callout.title}
               parts={callout.parts}
               linkLabel={callout.linkLabel}
+              onAction={callout.onOpen3D}
             />
           </div>
         ) : null}
@@ -102,17 +86,12 @@ interface AIInsightPanelProps {
   overdueFollowups: number
   todaysAppointments: number
   patientsNeedingAttention: number
-  /** Where the trailing arrow action navigates. */
   actionTo?: string
   actionLabel?: string
 }
 
 /**
- * Clinical AI Assistant.
- *
- * Deliberately a wide briefing band, not a chat window: a dark gradient surface
- * with a cyan bloom, carrying only counts the dashboard actually returned. It
- * points at real records; it never generates guidance.
+ * Wide glowing bottom Clinical AI Assistant panel (Reference Screen 2).
  */
 export function AIInsightPanel({
   pendingInvestigations,
@@ -128,8 +107,8 @@ export function AIInsightPanel({
     lines.push(
       <li key="attention">
         <strong>{patientsNeedingAttention}</strong>{' '}
-        {patientsNeedingAttention === 1 ? 'patient needs' : 'patients need'} attention based on
-        recent activity.
+        {patientsNeedingAttention === 1 ? 'patient has' : 'patients have'} pending actions requiring
+        clinical review.
       </li>,
     )
   }
@@ -137,7 +116,7 @@ export function AIInsightPanel({
     lines.push(
       <li key="investigations">
         <strong>{pendingInvestigations}</strong>{' '}
-        {pendingInvestigations === 1 ? 'investigation is' : 'investigations are'} still pending.
+        {pendingInvestigations === 1 ? 'investigation is' : 'investigations are'} awaiting results.
       </li>,
     )
   }
@@ -145,7 +124,7 @@ export function AIInsightPanel({
     lines.push(
       <li key="followups">
         <strong>{overdueFollowups}</strong>{' '}
-        {overdueFollowups === 1 ? 'follow-up is' : 'follow-ups are'} past the due date.
+        {overdueFollowups === 1 ? 'follow-up is' : 'follow-ups are'} past due.
       </li>,
     )
   }
@@ -153,15 +132,15 @@ export function AIInsightPanel({
     lines.push(
       <li key="appointments">
         <strong>{todaysAppointments}</strong>{' '}
-        {todaysAppointments === 1 ? 'appointment is' : 'appointments are'} scheduled for today.
+        {todaysAppointments === 1 ? 'appointment is' : 'appointments are'} scheduled today.
       </li>,
     )
   }
 
   return (
     <section className="ai-panel" aria-label="Clinical AI Assistant">
-      <span className="ai-panel__icon" aria-hidden="true">
-        <SparkleIcon />
+      <span className="ai-panel__badge" aria-hidden="true">
+        AI
       </span>
 
       <div className="ai-panel__body">
@@ -171,8 +150,8 @@ export function AIInsightPanel({
           <ul className="ai-panel__list">{lines}</ul>
         ) : (
           <p className="muted small">
-            Nothing is outstanding right now. No overdue follow-ups, no pending investigations and
-            no appointments scheduled for today.
+            All queues are clear. No overdue follow-ups, no pending investigations and no remaining
+            appointments today.
           </p>
         )}
       </div>
@@ -181,26 +160,6 @@ export function AIInsightPanel({
         <ArrowRight size={17} aria-hidden="true" />
       </Link>
     </section>
-  )
-}
-
-/** Four-point star with cardinal rays - reads as "intelligence", not a chat bubble. */
-function SparkleIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
-      <path d="M12 8.5 13.6 12 12 15.5 10.4 12 12 8.5Z" />
-    </svg>
   )
 }
 

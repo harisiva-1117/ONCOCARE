@@ -10,27 +10,30 @@ import type { TimelineItem } from '@/types/api'
 import { formatDate, humanise } from '@/utils/formatters'
 
 /**
- * Chronological patient journey.
- *
- * Each entry is one button, so the dot, the title, the date and the description
- * card are a single hit target. The date is passed through verbatim - the
- * backend groups the date detail, the client never re-derives it.
+ * Reference Screen 4: Two-column chronological clinical timeline.
+ * Each entry includes event title, clinical date, description, source, and event type.
+ * Clicking any entry opens the right-side Date Details Drawer for that calendar date.
  */
 export function ClinicalTimeline({
   events,
   selectedDate,
   onSelectDate,
+  twoColumn = true,
 }: {
   events: TimelineItem[]
   selectedDate: string | null
   onSelectDate: (event: TimelineItem) => void
+  twoColumn?: boolean
 }) {
   return (
-    <ol className="timeline">
+    <ol className={`timeline${twoColumn ? ' timeline--grid' : ''}`}>
       {events.map((event, index) => {
         const isSelected = selectedDate === event.date
         return (
-          <li key={`${event.reference_id ?? 'event'}-${event.date}-${index}`} className="timeline__row">
+          <li
+            key={`${event.reference_id ?? 'event'}-${event.date}-${index}`}
+            className="timeline__row"
+          >
             <button
               type="button"
               className={`timeline__item timeline__entry${
@@ -47,22 +50,24 @@ export function ClinicalTimeline({
               />
               <span className="timeline__head">
                 <span className="timeline__heading">
-                  <span className="timeline__type">
-                    <TypeIcon type={event.type} />
-                    {humanise(event.type)}
-                  </span>
                   <span className="timeline__title strong">{event.title}</span>
                 </span>
                 <span className="timeline__time">{formatDate(event.date)}</span>
               </span>
-              {event.description || event.source ? (
-                <span className="timeline__card">
-                  {event.description ?? <span className="subtle">No further detail recorded.</span>}
+              <span className="timeline__card">
+                <span className="timeline__card-desc">
+                  {event.description ?? 'No additional notes recorded.'}
+                </span>
+                <span className="timeline__meta-bar">
+                  <span className="timeline__type">
+                    <TypeIcon type={event.type} />
+                    {humanise(event.type)}
+                  </span>
                   {event.source ? (
-                    <span className="timeline__source">{humanise(event.source)}</span>
+                    <span className="timeline__source">· {event.source.toLowerCase()}</span>
                   ) : null}
                 </span>
-              ) : null}
+              </span>
             </button>
           </li>
         )
@@ -71,11 +76,6 @@ export function ClinicalTimeline({
   )
 }
 
-/**
- * Colours the rail by record kind so a scan down the list separates visits from
- * results at a glance. Tone is also carried by the visible type label, so the
- * colour is never the only signal.
- */
 function dotTone(type: string): string {
   switch (type) {
     case 'consultation':
@@ -97,7 +97,7 @@ function dotTone(type: string): string {
 }
 
 function TypeIcon({ type }: { type: string }) {
-  const size = 13
+  const size = 12
   switch (type) {
     case 'consultation':
       return <ClipboardList size={size} aria-hidden="true" />

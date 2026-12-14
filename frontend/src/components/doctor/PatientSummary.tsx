@@ -1,41 +1,36 @@
-import { CalendarCheck, CalendarClock, FileText } from 'lucide-react'
+import { CalendarCheck, CalendarClock, FileText, Pill } from 'lucide-react'
 import { SummaryStat } from '@/components/doctor/SummaryStat'
 import { formatDate } from '@/utils/formatters'
-import type { DocumentRead, FollowupRead } from '@/types/api'
+import type { DocumentRead, FollowupRead, MedicationRead } from '@/types/api'
 
 /**
- * Patient summary row.
- *
- * This component issues no requests of its own: the page already needs the
- * follow-up and document lists for its panels and tab badges, so passing them
- * in keeps one source of truth and avoids duplicate round trips.
- *
- * A tile that has not loaded shows an em dash rather than a zero, so a pending
- * request is never mistaken for "nothing recorded".
+ * Four summary cards matching Reference Screen 4:
+ * Last Visit, Next Follow-up, Total Documents, Ongoing Medications.
  */
 export function PatientSummary({
   timelineCount,
   lastVisitDate,
+  nextFollowUpDate,
   followups,
   documents,
+  medications,
 }: {
-  /** Event count from the already-loaded timeline response. */
   timelineCount: number | null
-  /** Most recent event date from the timeline. */
   lastVisitDate: string | null
-  /** Open follow-ups, or null while loading. */
+  nextFollowUpDate: string | null
   followups: FollowupRead[] | null
-  /** Patient documents, or null while loading. */
   documents: DocumentRead[] | null
+  medications: MedicationRead[] | null
 }) {
   const overdue = followups ? followups.filter((f) => f.is_overdue).length : 0
+  const activeMeds = medications ? medications.filter((m) => m.status === 'active').length : null
 
   return (
-    <div className="stat-grid" aria-label="Patient summary">
+    <div className="stat-grid stat-grid--4" aria-label="Patient summary">
       <SummaryStat
         icon={<CalendarCheck size={17} />}
         tone="primary"
-        label="Last visit"
+        label="Last Visit"
         value={
           lastVisitDate ? (
             formatDate(lastVisitDate)
@@ -56,23 +51,44 @@ export function PatientSummary({
 
       <SummaryStat
         icon={<CalendarClock size={17} />}
-        tone={followups && followups.length > 0 ? 'warning' : 'neutral'}
-        label="Pending follow-ups"
-        value={followups ? followups.length : '—'}
+        tone={overdue > 0 ? 'warning' : 'primary'}
+        label="Next Follow-up"
+        value={
+          nextFollowUpDate ? (
+            formatDate(nextFollowUpDate)
+          ) : followups === null ? (
+            <span className="stat__empty">—</span>
+          ) : (
+            <span className="stat__empty">Not scheduled</span>
+          )
+        }
         hint={
           followups === null
             ? 'Loading…'
             : overdue > 0
-              ? `${overdue} overdue`
-              : 'Nothing overdue'
+              ? `${overdue} overdue · ${followups.length} open`
+              : `${followups.length} open follow-up${followups.length === 1 ? '' : 's'}`
         }
       />
 
       <SummaryStat
         icon={<FileText size={17} />}
-        label="Documents"
-        value={documents ? documents.length : '—'}
+        tone="primary"
+        label="Total Documents"
+        value={documents ? `${documents.length} file${documents.length === 1 ? '' : 's'}` : '—'}
         hint={documents === null ? 'Loading…' : 'On file for this patient'}
+      />
+
+      <SummaryStat
+        icon={<Pill size={17} />}
+        tone="success"
+        label="Ongoing Medications"
+        value={activeMeds !== null ? `${activeMeds} active` : '—'}
+        hint={
+          medications === null
+            ? 'Loading…'
+            : `${medications.length} total prescribed`
+        }
       />
     </div>
   )

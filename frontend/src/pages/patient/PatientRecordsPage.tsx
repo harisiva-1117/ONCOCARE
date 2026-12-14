@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import * as appointmentsApi from '@/api/appointments'
 import * as consultationsApi from '@/api/consultations'
 import * as documentsApi from '@/api/documents'
@@ -6,6 +6,7 @@ import * as followupsApi from '@/api/followups'
 import * as investigationsApi from '@/api/investigations'
 import * as medicationsApi from '@/api/medications'
 import { PageHeader, type Crumb } from '@/components/layout/PageHeader'
+import { DocumentViewer } from '@/components/doctor/DocumentViewer'
 import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -20,6 +21,7 @@ import { SkeletonTable } from '@/components/ui/Spinner'
 import { useApi } from '@/hooks/useApi'
 import { useAuth } from '@/hooks/useAuth'
 import { formatDate, formatDateTime, formatRelativeDay, humanise } from '@/utils/formatters'
+import type { DocumentRead } from '@/types/api'
 import { CalendarDays, ClipboardCheck, ClipboardList, FileText, FlaskConical, Pill } from 'lucide-react'
 
 /**
@@ -88,6 +90,7 @@ export function PatientRecordsPage({ kind }: { kind: RecordKind }) {
   const { user } = useAuth()
   const patientId = user?.patient_id ?? ''
   const config = CONFIG[kind]
+  const [viewerDoc, setViewerDoc] = useState<DocumentRead | null>(null)
 
   const loader = useCallback(async () => {
     if (!patientId) return []
@@ -148,16 +151,32 @@ export function PatientRecordsPage({ kind }: { kind: RecordKind }) {
             <EmptyState icon={<config.icon size={22} aria-hidden="true" />} title={config.empty} />
           ) : (
             <div className="table-wrap">
-              <RecordTable kind={kind} rows={data} />
+              <RecordTable
+                kind={kind}
+                rows={data}
+                onOpenDocument={kind === 'documents' ? setViewerDoc : undefined}
+              />
             </div>
           )}
         </div>
       </Card>
+
+      {viewerDoc ? (
+        <DocumentViewer document={viewerDoc} onClose={() => setViewerDoc(null)} />
+      ) : null}
     </>
   )
 }
 
-function RecordTable({ kind, rows }: { kind: RecordKind; rows: unknown[] }) {
+function RecordTable({
+  kind,
+  rows,
+  onOpenDocument,
+}: {
+  kind: RecordKind
+  rows: unknown[]
+  onOpenDocument?: (document: DocumentRead) => void
+}) {
   switch (kind) {
     case 'appointments':
       return (
@@ -302,7 +321,7 @@ function RecordTable({ kind, rows }: { kind: RecordKind; rows: unknown[] }) {
               return (
                 <tr key={item.id}>
                   <td className="table__primary">{item.name}</td>
-<td className="small muted">{item.category ?? '—'}</td>
+                  <td className="small muted">{item.category ?? '—'}</td>
                   <td className="small muted">{formatDate(item.investigation_date)}</td>
                   <td>
                     <StatusBadge status={item.status} />
@@ -344,7 +363,7 @@ function RecordTable({ kind, rows }: { kind: RecordKind; rows: unknown[] }) {
                 <tr key={item.id}>
                   <td className="table__primary">{item.name}</td>
                   <td className="small muted">{item.dosage ?? '—'}</td>
-                  <td className="small muted">{item.frequency ? humanise(item.frequency) : '�'}</td>
+                  <td className="small muted">{item.frequency ? humanise(item.frequency) : '—'}</td>
                   <td className="small muted">
                     {formatDate(item.start_date)}
                     {item.end_date ? ` – ${formatDate(item.end_date)}` : ''}
@@ -368,24 +387,28 @@ function RecordTable({ kind, rows }: { kind: RecordKind; rows: unknown[] }) {
               <th>Type</th>
               <th>Uploaded</th>
               <th>Status</th>
+              <th aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => {
-              const item = row as {
-                id: string
-                file_name: string
-                document_type: string
-                created_at: string
-                status: string | null
-              }
+              const item = row as DocumentRead
               return (
                 <tr key={item.id}>
                   <td className="table__primary">{item.file_name}</td>
                   <td className="small muted">{humanise(item.document_type)}</td>
                   <td className="small muted">{formatDateTime(item.created_at)}</td>
                   <td>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.processing_status} />
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onOpenDocument?.(item)}
+                    >
+                      View
+                    </Button>
                   </td>
                 </tr>
               )

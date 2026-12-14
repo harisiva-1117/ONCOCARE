@@ -4,7 +4,7 @@ import * as authApi from '@/api/auth'
 import { toApiError, type ApiError } from '@/api/client'
 import { AlertTriangle, LogIn, ShieldCheck } from 'lucide-react'
 import logoUrl from '@/assets/orthocare-logo.svg'
-import { ClinicalHeroVisual } from '@/components/medical/ClinicalHeroVisual'
+import { MEDICAL_ASSETS } from '@/assets/medical'
 import { useAuth } from '@/hooks/useAuth'
 import type { Gender } from '@/types/api'
 
@@ -51,7 +51,9 @@ export default function RegisterPage() {
     else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = 'Enter a valid email address'
     if (!form.gender) next.gender = 'Select your gender'
     if (!form.date_of_birth) next.date_of_birth = 'Select your date of birth'
-    else if (new Date(form.date_of_birth) > new Date()) next.date_of_birth = 'Date of birth cannot be in the future'
+    else if (new Date(form.date_of_birth) > new Date()) {
+      next.date_of_birth = 'Date of birth cannot be in the future'
+    }
     if (form.password.length < MIN_PASSWORD) {
       next.password = `Password must be at least ${MIN_PASSWORD} characters`
     }
@@ -70,8 +72,6 @@ export default function RegisterPage() {
 
     setIsSubmitting(true)
     try {
-      // Registration is patient-only on the backend; doctors are provisioned
-      // by an administrator, so the role is never sent from the browser.
       await authApi.register({
         email: form.email.trim(),
         password: form.password,
@@ -83,8 +83,6 @@ export default function RegisterPage() {
         role: 'patient',
       })
 
-      // Registration returns the created user but no token, so sign in to get
-      // a session. Going through the context keeps a single token store.
       const profile = await signIn(form.email.trim(), form.password)
       if (profile) {
         navigate('/patient/dashboard', { replace: true })
@@ -117,7 +115,7 @@ export default function RegisterPage() {
         <div className="lg__control">
           <input
             id={id}
-            className="lg__input"
+            className="lg__input lg__input--plain"
             name={key}
             value={form[key]}
             aria-invalid={errors[key] ? true : undefined}
@@ -136,67 +134,59 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="lg">
+    <div className="lg lg--patient">
       <section className="lg__hero">
-        <div className="lg__visuals" aria-hidden="true">
-          <div className="lg__visual is-active">
-            <ClinicalHeroVisual variant="patient" />
-          </div>
+        <div className="lg__visual-stage" aria-hidden="true">
+          <img
+            src={MEDICAL_ASSETS.patientRehabilitation}
+            alt=""
+            className="lg__anatomy-img lg__anatomy-img--patient"
+            draggable={false}
+          />
+          <span className="lg__knee-beacon" />
         </div>
 
-        <div className="lg__brand">
+        <header className="lg__brand">
           <span className="lg__brand-mark">
-            <img src={logoUrl} alt="" width={22} height={22} />
+            <img src={logoUrl} alt="" width={20} height={20} />
           </span>
-          <span>
+          <span className="lg__brand-text">
             <span className="lg__brand-name">ORTHOCARE</span>
-            <span className="lg__brand-sub">Orthopaedic Intelligence</span>
+            <span className="lg__brand-sub">Patient Portal</span>
           </span>
-        </div>
+        </header>
 
-        <div className="lg__copy">
-          <span className="lg__kicker is-active">
-            <span className="lg__kicker-dot" aria-hidden="true" />
-            Patient registration
-          </span>
-          <div className="lg__headline-stack">
-            <h1 className="lg__headline is-active">
-              Create your
-              <br />
-              <em>patient account.</em>
-            </h1>
-          </div>
-          <p className="lg__sub">
-            One account for your appointments, test results, medicines and documents.
-          </p>
+        <div className="lg__content">
+          <h1 className="lg__headline">Create your patient account.</h1>
           <ul className="lg__features">
-            <li>
+            <li className="lg__feature-row">
               <span className="lg__feature-icon">
-                <ShieldCheck size={15} strokeWidth={1.8} aria-hidden="true" />
+                <ShieldCheck size={16} strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <span>Your records stay private, visible only to you and your doctor</span>
+              <span className="lg__feature-text">Private access to your clinical journey</span>
             </li>
-            <li>
+            <li className="lg__feature-row">
               <span className="lg__feature-icon">
-                <LogIn size={15} strokeWidth={1.8} aria-hidden="true" />
+                <LogIn size={16} strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <span>Sign in afterwards to track appointments, follow-ups and documents</span>
+              <span className="lg__feature-text">Track appointments, reports and care plan</span>
             </li>
           </ul>
         </div>
 
-        <p className="lg__foot">
-          <span>Orthopaedic Management System</span>
+        <footer className="lg__foot">
+          <span>Orthopaedic Continuity Platform</span>
           <span className="lg__foot-dot" aria-hidden="true" />
           <span>Doctor accounts are provisioned by the hospital</span>
-        </p>
+        </footer>
       </section>
 
-      <main className="lg__panel">
-        <div className="lg__card">
-          <span className="lg__eyebrow">Patient registration</span>
-          <h2 className="lg__title">Create your account</h2>
-          <p className="lg__lede">It takes a minute. Fields marked below are required.</p>
+      <main className="lg__panel lg__panel--scroll">
+        <div className="lg__card lg__card--wide">
+          <div className="lg__card-head">
+            <h2 className="lg__title">Create your account</h2>
+            <p className="lg__lede">Patient registration takes less than a minute</p>
+          </div>
 
           {apiError ? (
             <p className="lg__alert" role="alert">
@@ -231,7 +221,7 @@ export default function RegisterPage() {
                 <div className="lg__control">
                   <select
                     id="rg-gender"
-                    className="lg__input lg__select"
+                    className="lg__input lg__input--plain lg__select"
                     name="gender"
                     value={form.gender}
                     aria-invalid={errors.gender ? true : undefined}
@@ -292,12 +282,12 @@ export default function RegisterPage() {
           </form>
 
           <p className="lg__signup">
-            Already registered? <Link to="/login">Sign in</Link>
+            Already registered? <Link to="/login?portal=patient">Sign in</Link>
           </p>
 
-          <p className="lg__legal" style={{ textAlign: 'left' }}>
-            <AlertTriangle size={13} strokeWidth={1.8} aria-hidden="true" /> Contact the hospital
-            to link your record with a doctor.
+          <p className="lg__reset-note" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <AlertTriangle size={14} strokeWidth={1.8} aria-hidden="true" />
+            <span>Contact your hospital clinic to link your record with a doctor.</span>
           </p>
         </div>
       </main>

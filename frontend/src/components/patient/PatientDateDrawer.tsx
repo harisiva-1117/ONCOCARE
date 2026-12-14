@@ -4,12 +4,14 @@ import {
   FileText,
   FlaskConical,
   Pill,
+  Sparkles,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getPatientDateContext } from '@/api/patients'
+import { DocumentViewer } from '@/components/doctor/DocumentViewer'
 import { formatDate, humanise } from '@/utils/formatters'
-import type { DateContext } from '@/types/api'
+import type { DateContext, DateContextDocument } from '@/types/api'
 
 /**
  * Patient date drawer - the light-theme counterpart to the doctor drawer.
@@ -44,6 +46,9 @@ export function PatientDateDrawer({
   const [loadedDate, setLoadedDate] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [viewerDoc, setViewerDoc] = useState<DateContextDocument | null>(null)
+  const [expandedMed, setExpandedMed] = useState<string | null>(null)
 
   const panelRef = useRef<HTMLElement>(null)
   const previouslyFocused = useRef<Element | null>(null)
@@ -168,6 +173,27 @@ export function PatientDateDrawer({
             </p>
           ) : (
             <div className="stack">
+              {/* Screen 10: AI Summary (For You). The summarize endpoint is
+                  doctor-only (403 for a patient token), so this card explains
+                  truthfully that it is produced by the care team rather than
+                  offering a Generate button that would always fail. */}
+              <section className="patient-ai-card" aria-label="AI Summary for you">
+                <div className="patient-ai-card__head">
+                  <span className="patient-ai-card__icon" aria-hidden="true">
+                    <Sparkles size={16} />
+                  </span>
+                  <div>
+                    <p className="patient-ai-card__title">AI Summary (For You)</p>
+                    <p className="xsmall subtle">A plain-language recap of this date</p>
+                  </div>
+                </div>
+                <p className="small muted">
+                  Your care team can generate an AI summary of this date on the doctor portal. It is
+                  not generated from your own login, so the recap below simply restates the records
+                  saved for you.
+                </p>
+              </section>
+
               {counts ? <CountStrip counts={counts} /> : null}
 
               {/*
@@ -270,15 +296,48 @@ export function PatientDateDrawer({
               {context.medications.length > 0 ? (
                 <section className="drawer-section">
                   <SectionTitle icon={<Pill size={15} />} title="Medications" />
-                  {context.medications.map((m) => (
-                    <article key={m.id} className="record">
-                      <p className="strong small">{m.name}</p>
-                      <p className="xsmall subtle">
-                        {[m.dosage, m.frequency].filter(Boolean).join(' · ') ||
-                          (m.status ? humanise(m.status) : 'No instructions recorded')}
-                      </p>
-                    </article>
-                  ))}
+                  {context.medications.map((m) => {
+                    const isOpen = expandedMed === m.id
+                    return (
+                      <article key={m.id} className="record">
+                        <div className="doc-item__head">
+                          <p className="strong small">{m.name}</p>
+                          <div className="doc-item__actions">
+                            <button
+                              type="button"
+                              className="btn btn--ghost btn--sm"
+                              onClick={() => setExpandedMed(isOpen ? null : m.id)}
+                              aria-expanded={isOpen}
+                            >
+                              {isOpen ? 'Hide' : 'View'}
+                            </button>
+                          </div>
+                        </div>
+                        <p className="xsmall subtle">
+                          {[m.dosage, m.frequency].filter(Boolean).join(' · ') ||
+                            (m.status ? humanise(m.status) : 'No instructions recorded')}
+                        </p>
+
+                        {isOpen ? (
+                          <div className="patient-med-detail">
+                            <MedField label="Dosage" value={m.dosage} />
+                            <MedField label="How often" value={m.frequency} />
+                            <MedField label="Route" value={m.route} />
+                            <MedField
+                              label="Started"
+                              value={m.start_date ? formatDate(m.start_date) : null}
+                            />
+                            <MedField
+                              label="Ends"
+                              value={m.end_date ? formatDate(m.end_date) : null}
+                            />
+                            <MedField label="Status" value={m.status ? humanise(m.status) : null} />
+                            <MedField label="Notes" value={m.notes} />
+                          </div>
+                        ) : null}
+                      </article>
+                    )
+                  })}
                 </section>
               ) : null}
 
@@ -311,14 +370,27 @@ export function PatientDateDrawer({
                   <ul className="doc-list">
                     {context.documents.map((doc) => (
                       <li key={doc.id} className="doc-item">
-                        <p className="small strong truncate">{doc.file_name}</p>
-                        <p className="xsmall subtle">
-                          {humanise(doc.document_type)}
-                          {doc.uploaded_by_role
-                            ? ` · ${humanise(doc.uploaded_by_role)}`
-                            : ''}
-                        </p>
-                        <p className="xsmall subtle">Added {formatDate(doc.created_at)}</p>
+                        <div className="doc-item__head">
+                          <div className="stack-sm" style={{ minWidth: 0 }}>
+                            <p className="small strong truncate">{doc.file_name}</p>
+                            <p className="xsmall subtle">
+                              {humanise(doc.document_type)}
+                              {doc.uploaded_by_role
+                                ? ` · ${humanise(doc.uploaded_by_role)}`
+                                : ''}
+                            </p>
+                            <p className="xsmall subtle">Added {formatDate(doc.created_at)}</p>
+                          </div>
+                          <div className="doc-item__actions">
+                            <button
+                              type="button"
+                              className="btn btn--secondary btn--sm"
+                              onClick={() => setViewerDoc(doc)}
+                            >
+                              Open
+                            </button>
+                          </div>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -328,11 +400,23 @@ export function PatientDateDrawer({
           )}
         </div>
       </aside>
+
+      <DocumentViewer document={viewerDoc} onClose={() => setViewerDoc(null)} />
     </>
   )
 }
 
 /* ------------------------------------------------------------------ fragments */
+
+function MedField({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null
+  return (
+    <div>
+      <span className="patient-med-detail__label">{label}</span>
+      <p className="small">{value}</p>
+    </div>
+  )
+}
 
 function CountStrip({ counts }: { counts: DateContext['counts'] }) {
   const items = [

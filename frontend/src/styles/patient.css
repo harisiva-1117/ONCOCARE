@@ -337,6 +337,125 @@
   }
 }
 
+/* Circular recovery gauge (Screen 8). */
+.recovery-gauge {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: var(--sp-4);
+}
+
+.recovery-gauge__ring {
+  display: block;
+}
+
+.recovery-gauge__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.recovery-gauge__value {
+  font-size: var(--fs-xl);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--c-text);
+  line-height: 1;
+}
+
+.recovery-gauge__unit {
+  margin-top: 2px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--c-text-subtle);
+}
+
+/* Four-step milestone strip (Screen 8). */
+.recovery-milestones-wrap {
+  margin-bottom: var(--sp-4);
+}
+
+.recovery-milestones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+  counter-reset: milestone;
+}
+
+.recovery-milestone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.recovery-milestone::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--c-border);
+  z-index: 0;
+}
+
+.recovery-milestone:first-child::before {
+  display: none;
+}
+
+.recovery-milestone__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--c-border-strong);
+  background: var(--c-surface-1);
+  color: transparent;
+}
+
+.recovery-milestone__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--c-text-subtle);
+  line-height: 1.25;
+}
+
+.recovery-milestone.is-done .recovery-milestone__dot {
+  border-color: var(--c-primary);
+  background: var(--c-primary);
+}
+
+.recovery-milestone.is-done .recovery-milestone__label {
+  color: var(--c-text);
+}
+
+.recovery-milestone.is-current .recovery-milestone__dot {
+  border-color: var(--c-primary);
+  background: var(--c-surface-1);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+
+.recovery-milestone.is-current .recovery-milestone__label {
+  color: var(--c-primary-text);
+}
+
+.recovery-milestone.is-done::before {
+  background: color-mix(in srgb, var(--c-primary) 55%, var(--c-border));
+}
+
 .readiness {
   margin-top: var(--sp-4);
   padding-top: var(--sp-4);
@@ -384,6 +503,101 @@
   border-radius: inherit;
   background: linear-gradient(90deg, var(--c-primary), var(--c-info));
   transition: width 0.25s ease;
+}
+
+/* ---------------------------------------------- patient AI summary card */
+
+.patient-ai-card {
+  padding: var(--sp-4);
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--r-lg);
+  background: var(--grad-ai);
+}
+
+.patient-ai-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.patient-ai-card__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+
+.patient-ai-card__title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.patient-med-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--c-border);
+}
+
+.patient-med-detail__label {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-subtle);
+}
+
+/* ---------------------------------------------------- care-journey hero */
+
+.journey-hero {
+  display: grid;
+  grid-template-columns: 1fr minmax(220px, 320px);
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border: 1px solid var(--patient-border);
+  border-radius: var(--r-xl);
+  background: var(--grad-hero);
+  overflow: hidden;
+}
+
+.journey-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.journey-hero__title {
+  font-size: var(--fs-xl);
+  letter-spacing: -0.02em;
+}
+
+.journey-hero__visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .journey-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .journey-hero__visual {
+    order: -1;
+    max-height: 180px;
+    overflow: hidden;
+  }
 }
 
 /* --------------------------------- clickable care-journey timeline rows */

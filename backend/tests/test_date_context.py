@@ -265,15 +265,27 @@ def test_date_context_never_exposes_a_storage_path(client, world, upload_dir):
 
 def test_date_context_reports_a_previous_date_when_one_exists(client, world, upload_dir):
     _rich_day_world(client, world, upload_dir)
+    # Seed an explicit earlier visit so the assertion does not depend on the
+    # wall-clock date (the conftest history is a fixed 30-day offset).
+    earlier = client.post(
+        "/api/consultations",
+        headers=world["doctor_a_headers"],
+        json={
+            "patient_id": world["patient_a1_id"],
+            "consultation_date": f"{EARLIER_DAY.isoformat()}T09:00:00",
+            "chief_complaint": "Baseline visit",
+            "summary": "Baseline recorded",
+        },
+    )
+    assert earlier.status_code == 201, earlier.text
 
     body = client.get(
         f"/api/patients/{world['patient_a1_id']}/timeline/{RICH_DAY.isoformat()}",
         headers=world["doctor_a_headers"],
     ).json()
 
-    # The conftest seeds consultations 30 days ago, so a comparison baseline
-    # genuinely exists; it is reported rather than invented.
-    assert body["previous_event_date"] is not None
+    # A comparison baseline genuinely exists; it is reported rather than invented.
+    assert body["previous_event_date"] == EARLIER_DAY.isoformat()
     assert date.fromisoformat(body["previous_event_date"]) < RICH_DAY
 
 

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   FileText,
   FlaskConical,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -22,23 +23,22 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import * as dashboardApi from '@/api/dashboard'
 import { Avatar } from '@/components/ui/Avatar'
 import { useAuth } from '@/hooks/useAuth'
 import { useTheme } from '@/hooks/useTheme'
 import { homePathFor, isDoctor } from '@/utils/permissions'
+import { formatDate } from '@/utils/formatters'
 
-/** Shown under the name in the topbar + sidebar footer. */
 const DOCTOR_SPECIALITY = 'Orthopaedic Surgeon'
 
 interface NavItem {
   to: string
   label: string
   icon: typeof LayoutDashboard
-  /** Marks the link active for nested routes too. */
   end?: boolean
 }
 
-/** Navigation groups match the reference sidebar exactly. */
 const DOCTOR_NAV: { section?: string; items: NavItem[] }[] = [
   {
     items: [
@@ -49,7 +49,7 @@ const DOCTOR_NAV: { section?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    section: 'Records',
+    section: 'RECORDS',
     items: [
       { to: '/doctor/consultations', label: 'Consultations', icon: ClipboardList },
       { to: '/doctor/investigations', label: 'Investigations', icon: FlaskConical },
@@ -66,12 +66,18 @@ const PATIENT_NAV: NavItem[] = [
   { to: '/patient/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/patient/appointments', label: 'My Appointments', icon: CalendarDays },
   { to: '/patient/consultations', label: 'My Consultations', icon: ClipboardList },
-  { to: '/patient/medications', label: 'My Medications', icon: Pill },
   { to: '/patient/documents', label: 'My Documents', icon: FileText },
   { to: '/patient/progress', label: 'My Progress', icon: TrendingUp },
-  // NOTE: "Messages" is deliberately absent. No messaging endpoint exists, and
-  // inventing one is not allowed - see the API limitations section of the report.
+  { to: '/patient/timeline', label: 'My Care Journey', icon: History },
+  { to: '/patient/medications', label: 'My Medications', icon: Pill },
 ]
+
+interface AlertNotice {
+  id: string
+  title: string
+  meta: string
+  to: string
+}
 
 export default function AppLayout() {
   const { user, signOut } = useAuth()
@@ -79,21 +85,23 @@ export default function AppLayout() {
   const location = useLocation()
   const [isNavOpen, setIsNavOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isNotifOpen, setIsNotifOpen] = useState(false)
+  const [alerts, setAlerts] = useState<AlertNotice[] | null>(null)
+  const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [searchDraft, setSearchDraft] = useState('')
   const menuRef = useRef<HTMLDivElement>(null)
+  const notifRef = useRef<HTMLDivElement>(null)
 
   const doctor = isDoctor(user?.role)
   const navSections = doctor ? DOCTOR_NAV : [{ items: PATIENT_NAV }]
   const { skin, toggle } = useTheme(doctor ? 'doctor' : 'patient')
 
-  // A route change should close the mobile drawer.
   useEffect(() => {
     setIsNavOpen(false)
     setIsMenuOpen(false)
+    setIsNotifOpen(false)
   }, [location.pathname])
 
-  // The two portals share one component language but carry different visual
-  // personalities, so the palette is driven by classes on <body>: the portal
-  // picks the family, and `is-dark` / `is-light` picks the skin within it.
   useEffect(() => {
     const { body } = document
     body.classList.remove('theme-doctor', 'theme-patient', 'is-dark', 'is-light')
@@ -104,17 +112,23 @@ export default function AppLayout() {
     }
   }, [doctor, skin])
 
-  // Close the user menu on outside click or Escape.
   useEffect(() => {
-    if (!isMenuOpen) return
+    if (!isMenuOpen && !isNotifOpen) return
 
     function onPointerDown(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (isMenuOpen && menuRef.current && !menuRef.current.contains(target)) {
         setIsMenuOpen(false)
+      }
+      if (isNotifOpen && notifRef.current && !notifRef.current.contains(target)) {
+        setIsNotifOpen(false)
       }
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setIsMenuOpen(false)
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false)
+        setIsNotifOpen(false)
+      }
     }
 
     document.addEventListener('mousedown', onPointerDown)
@@ -123,10 +137,80 @@ export default function AppLayout() {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [isMenuOpen])
+  }, [isMenuOpen, isNotifOpen])
+
+  async function toggleNotifications() {
+    const next = !isNotifOpen
+    setIsNotifOpen(next)
+    if (!next) return
+
+    setLoadingAlerts(true)
+    try {
+      if (doctor) {
+        const dash = await dashboardApi.getDoctorDashboard()
+        const items: AlertNotice[] = []
+        if (dash.overdue_followups > 0) {
+          items.push({
+            id: 'overdue',
+            title: `${dash.overdue_followups} overdue follow-up${dash.overdue_followups === 1 ? '' : 's'}`,
+            meta: 'Requires clinical action',
+            to: '/doctor/followups?status=pending',
+          })
+        }
+        if (dash.pending_investigations > 0) {
+          items.push({
+            id: 'inv',
+            title: `${dash.pending_investigations} investigation${dash.pending_investigations === 1 ? '' : 's'} awaiting results`,
+            meta: 'Reports to review',
+            to: '/doctor/investigations?status=pending',
+          })
+        }
+        if (dash.todays_appointments > 0) {
+          items.push({
+            id: 'appt',
+            title: `${dash.todays_appointments} appointment${dash.todays_appointments === 1 ? '' : 's'} scheduled today`,
+            meta: 'Today’s schedule',
+            to: '/doctor/appointments',
+          })
+        }
+        setAlerts(items)
+      } else {
+        const dash = await dashboardApi.getPatientDashboard()
+        const items: AlertNotice[] = []
+        if (dash.next_appointment?.appointment_date) {
+          items.push({
+            id: 'next-appt',
+            title: 'Upcoming appointment',
+            meta: formatDate(dash.next_appointment.appointment_date),
+            to: '/patient/appointments',
+          })
+        }
+        if (dash.pending_followups.length > 0) {
+          items.push({
+            id: 'followups',
+            title: `${dash.pending_followups.length} follow-up action${dash.pending_followups.length === 1 ? '' : 's'} due`,
+            meta: 'View your follow-ups',
+            to: '/patient/followups',
+          })
+        }
+        if (dash.pending_investigations.length > 0) {
+          items.push({
+            id: 'pending-inv',
+            title: `${dash.pending_investigations.length} test${dash.pending_investigations.length === 1 ? '' : 's'} awaiting results`,
+            meta: 'View your investigations',
+            to: '/patient/investigations',
+          })
+        }
+        setAlerts(items)
+      }
+    } catch {
+      setAlerts([])
+    } finally {
+      setLoadingAlerts(false)
+    }
+  }
 
   function handleSignOut() {
-    // No logout endpoint exists, so the token is discarded client-side.
     signOut()
     navigate('/login', { replace: true })
   }
@@ -137,10 +221,7 @@ export default function AppLayout() {
         Skip to content
       </a>
 
-      <aside
-        className={`sidebar${isNavOpen ? ' is-open' : ''}`}
-        aria-label="Sidebar"
-      >
+      <aside className={`sidebar${isNavOpen ? ' is-open' : ''}`} aria-label="Sidebar">
         <div className="sidebar__brand-wrap">
           <Link
             to={homePathFor(user?.role)}
@@ -155,7 +236,6 @@ export default function AppLayout() {
               <span className="brand__sub">{doctor ? 'Doctor Portal' : 'Patient Portal'}</span>
             </span>
           </Link>
-          {/* Only rendered as a control on mobile; hidden by CSS on desktop. */}
           <button
             type="button"
             className="icon-button sidebar__close"
@@ -174,7 +254,7 @@ export default function AppLayout() {
                   {group.section}
                 </p>
               ) : null}
-              <div className="stack-sm" style={{ gap: 2 }}>
+              <div className="stack-sm" style={{ gap: 3 }}>
                 {group.items.map((item) => (
                   <NavLink
                     key={item.to}
@@ -192,7 +272,6 @@ export default function AppLayout() {
         </nav>
 
         <div className="sidebar__footer">
-          {/* Signed-in identity block, per the reference sidebar footer. */}
           <button
             type="button"
             className="sidebar__identity"
@@ -231,28 +310,34 @@ export default function AppLayout() {
           {isNavOpen ? <X size={19} aria-hidden="true" /> : <Menu size={19} aria-hidden="true" />}
         </button>
 
-        {doctor ? (
-          <div className="topbar__search">
-            <Search className="topbar__search-icon" size={16} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search patients by name or phone"
-              aria-label="Search patients"
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
-                const value = event.currentTarget.value.trim()
-                navigate(value ? `/doctor/patients?q=${encodeURIComponent(value)}` : '/doctor/patients')
-              }}
-            />
-          </div>
-        ) : (
-          <span className="topbar__spacer" />
-        )}
+        <div className="topbar__search">
+          <Search className="topbar__search-icon" size={16} aria-hidden="true" />
+          <input
+            type="search"
+            value={searchDraft}
+            onChange={(event) => setSearchDraft(event.target.value)}
+            placeholder={
+              doctor ? 'Search patients by name or phone...' : 'Search your care journey...'
+            }
+            aria-label={doctor ? 'Search patients' : 'Search your care journey'}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              const value = searchDraft.trim()
+              if (doctor) {
+                navigate(
+                  value ? `/doctor/patients?q=${encodeURIComponent(value)}` : '/doctor/patients',
+                )
+              } else {
+                navigate(
+                  value ? `/patient/timeline?q=${encodeURIComponent(value)}` : '/patient/timeline',
+                )
+              }
+            }}
+          />
+        </div>
 
         <div className="topbar__spacer" />
 
-        {/* Theme toggle. The portal decides the default; this persists an
-            explicit choice to localStorage. */}
         <button
           type="button"
           className="icon-button theme-toggle"
@@ -260,20 +345,58 @@ export default function AppLayout() {
           aria-label={`Switch to ${skin === 'dark' ? 'light' : 'dark'} theme`}
           title={`Switch to ${skin === 'dark' ? 'light' : 'dark'} theme`}
         >
-          {skin === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+          {skin === 'dark' ? (
+            <Sun size={17} aria-hidden="true" />
+          ) : (
+            <Moon size={17} aria-hidden="true" />
+          )}
         </button>
 
-        {/* Notifications are a read-only surface here: there is no
-            notifications endpoint, so nothing is fabricated. */}
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Notifications"
-          title="No new notifications"
-          disabled
-        >
-          <Bell size={18} aria-hidden="true" />
-        </button>
+        <div style={{ position: 'relative' }} ref={notifRef}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Clinical alerts"
+            aria-expanded={isNotifOpen}
+            onClick={() => void toggleNotifications()}
+          >
+            <Bell size={18} aria-hidden="true" />
+            {alerts && alerts.length > 0 ? <span className="icon-button__dot" /> : null}
+          </button>
+
+          {isNotifOpen ? (
+            <div className="dropdown" role="dialog" aria-label="Alerts" style={{ minWidth: 280 }}>
+              <div className="dropdown__header">
+                <p className="strong small">Notifications</p>
+                <p className="xsmall subtle">Live items from your records</p>
+              </div>
+              {loadingAlerts ? (
+                <p className="xsmall muted" style={{ padding: '8px 10px' }}>
+                  Checking records…
+                </p>
+              ) : !alerts || alerts.length === 0 ? (
+                <p className="xsmall muted" style={{ padding: '8px 10px' }}>
+                  No urgent alerts right now.
+                </p>
+              ) : (
+                <div className="stack-sm" style={{ gap: 4 }}>
+                  {alerts.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      className="dropdown__item"
+                      onClick={() => setIsNotifOpen(false)}
+                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}
+                    >
+                      <span className="small strong">{item.title}</span>
+                      <span className="xsmall subtle">{item.meta}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
 
         <span className="topbar__divider" aria-hidden="true" />
 
@@ -311,7 +434,11 @@ export default function AppLayout() {
                 className="dropdown__item"
                 onClick={toggle}
               >
-                {skin === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+                {skin === 'dark' ? (
+                  <Sun size={16} aria-hidden="true" />
+                ) : (
+                  <Moon size={16} aria-hidden="true" />
+                )}
                 <span>{skin === 'dark' ? 'Light theme' : 'Dark theme'}</span>
               </button>
               <button

@@ -10,67 +10,62 @@ import {
   Pencil,
   Pill,
 } from 'lucide-react'
-import * as patientsApi from '@/api/patients'
+import * as appointmentsApi from '@/api/appointments'
 import * as consultationsApi from '@/api/consultations'
 import * as followupsApi from '@/api/followups'
 import * as investigationsApi from '@/api/investigations'
 import * as medicationsApi from '@/api/medications'
+import * as patientsApi from '@/api/patients'
 import { listPatientDocuments } from '@/api/documents'
 import { AsyncBoundary, InlineError } from '@/components/ui/AsyncBoundary'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { SkeletonLine } from '@/components/ui/Spinner'
-import { StatusBadge } from '@/components/ui/StatusBadges'
+import { AppointmentStatusBadge, StatusBadge } from '@/components/ui/StatusBadges'
 import { PatientHeader, anatomyForCondition } from '@/components/doctor/PatientHeader'
 import { PatientSummary } from '@/components/doctor/PatientSummary'
 import { RecordNavigation, type RecordTab } from '@/components/doctor/RecordNavigation'
 import { ClinicalTimeline } from '@/components/doctor/ClinicalTimeline'
 import { DateDetailDrawer } from '@/components/doctor/DateDetailDrawer'
+import { DocumentViewer } from '@/components/doctor/DocumentViewer'
+import { Button } from '@/components/ui/Button'
 import { useApi } from '@/hooks/useApi'
 import { usePatient } from '@/hooks/usePatients'
-import { fileSize, formatDate, humanise } from '@/utils/formatters'
-import type { TimelineItem } from '@/types/api'
+import { fileSize, formatDate, formatDateTime, humanise } from '@/utils/formatters'
+import type { DateContextDocument, TimelineItem } from '@/types/api'
 
-type RecordId = 'timeline' | 'consultations' | 'investigations' | 'medications' | 'documents'
+type RecordId =
+  | 'overview'
+  | 'appointments'
+  | 'consultations'
+  | 'followups'
+  | 'investigations'
+  | 'medications'
+  | 'documents'
 
 export default function PatientDetailPage() {
   const { patientId } = useParams<{ patientId: string }>()
   const patient = usePatient(patientId)
 
-  // The selected date is the context for the whole drawer. The event is kept
-  // alongside it so the panel can show what was clicked without re-deriving it.
   const [selectedTimelineDate, setSelectedTimelineDate] = useState<string | null>(null)
   const [selectedTimelineEvent, setSelectedTimelineEvent] = useState<TimelineItem | null>(null)
-  const [activeRecord, setActiveRecord] = useState<RecordId>('timeline')
+  const [activeRecord, setActiveRecord] = useState<RecordId>('overview')
+  const [viewerDoc, setViewerDoc] = useState<DateContextDocument | null>(null)
 
-  /*
-   * Only the timeline is fetched up front, because it is what the page opens
-   * on. The other record lists load when their tab is first shown, so the tab
-   * counts and the "pending follow-ups" / "documents" summary tiles start from
-   * the same two requests rather than five.
-   */
   const timelineLoader = useCallback(() => {
     if (!patientId) return Promise.reject(new Error('Missing patient id'))
     return patientsApi.getPatientTimeline(patientId)
   }, [patientId])
   const timeline = useApi(timelineLoader, [patientId])
 
-  const events = useMemo(
-    () => timeline.data?.events ?? [],
-    [timeline.data?.events],
-  )
+  const events = useMemo(() => timeline.data?.events ?? [], [timeline.data?.events])
+  const chronologicalDesc = useMemo(() => [...events].reverse(), [events])
 
   const records = usePatientRecords(patientId, activeRecord)
-  const followups = records.followups
-  const documents = records.documents
-  const consultations = records.consultations
-  const investigations = records.investigations
-  const medications = records.medications
+  const { appointments, consultations, followups, investigations, medications, documents } = records
 
-  const lastVisitDate = events[0]?.date ?? null
+  const lastVisitDate = chronologicalDesc[0]?.date ?? null
 
-  // The header's joint visual is chosen from what this patient's records
-  // actually say, so the imagery reflects the real case.
   const anatomyVariant = useMemo(
     () =>
       anatomyForCondition([
@@ -80,7 +75,11 @@ export default function PatientDetailPage() {
     [events],
   )
 
-  // Soonest open follow-up date, if the patient has one.
+  const conditionLabel = useMemo(() => {
+    const firstConsult = events.find((e) => e.type === 'consultation' || e.type === 'appointment')
+    return firstConsult?.title ?? null
+  }, [events])
+
   const nextFollowUpDate = useMemo(() => {
     const dates = (followups.data ?? [])
       .filter((followup) => followup.status === 'pending')
@@ -103,16 +102,28 @@ export default function PatientDetailPage() {
   const tabs = useMemo<RecordTab[]>(
     () => [
       {
-        id: 'timeline',
-        label: 'Timeline',
+        id: 'overview',
+        label: 'Overview',
         icon: <History size={15} aria-hidden="true" />,
         count: timeline.isLoading ? null : events.length,
+      },
+      {
+        id: 'appointments',
+        label: 'Appointments',
+        icon: <CalendarDays size={15} aria-hidden="true" />,
+        count: countOf(appointments.data),
       },
       {
         id: 'consultations',
         label: 'Consultations',
         icon: <ClipboardList size={15} aria-hidden="true" />,
         count: countOf(consultations.data),
+      },
+      {
+        id: 'followups',
+        label: 'Follow-ups',
+        icon: <ClipboardCheck size={15} aria-hidden="true" />,
+        count: countOf(followups.data),
       },
       {
         id: 'investigations',
@@ -136,7 +147,9 @@ export default function PatientDetailPage() {
     [
       timeline.isLoading,
       events.length,
+      appointments.data,
       consultations.data,
+      followups.data,
       investigations.data,
       medications.data,
       documents.data,
@@ -150,27 +163,32 @@ export default function PatientDetailPage() {
           <PatientHeader
             patient={p}
             anatomyVariant={anatomyVariant}
-            lastVisitDate={lastVisitDate}
-            nextFollowUpDate={nextFollowUpDate}
+            conditionLabel={conditionLabel}
             actions={
               <>
                 <Link
                   to={`/doctor/appointments?patient_id=${p.id}`}
-                  className="btn btn--secondary"
+                  className="btn btn--secondary btn--sm"
                 >
-                  <CalendarDays size={15} aria-hidden="true" />
+                  <CalendarDays size={14} aria-hidden="true" />
                   <span>Book appointment</span>
                 </Link>
-                <Link to={`/doctor/consultations?patient_id=${p.id}`} className="btn btn--secondary">
-                  <ClipboardList size={15} aria-hidden="true" />
-                  <span>New consultation</span>
+                <Link
+                  to={`/doctor/consultations?patient_id=${p.id}`}
+                  className="btn btn--secondary btn--sm"
+                >
+                  <ClipboardList size={14} aria-hidden="true" />
+                  <span>Consultations</span>
                 </Link>
-                <Link to={`/doctor/followups?patient_id=${p.id}`} className="btn btn--secondary">
-                  <ClipboardCheck size={15} aria-hidden="true" />
+                <Link
+                  to={`/doctor/followups?patient_id=${p.id}`}
+                  className="btn btn--secondary btn--sm"
+                >
+                  <ClipboardCheck size={14} aria-hidden="true" />
                   <span>Add follow-up</span>
                 </Link>
-                <Link to={`/doctor/patients/${p.id}/edit`} className="btn btn--primary">
-                  <Pencil size={15} aria-hidden="true" />
+                <Link to={`/doctor/patients/${p.id}/edit`} className="btn btn--primary btn--sm">
+                  <Pencil size={14} aria-hidden="true" />
                   <span>Edit details</span>
                 </Link>
               </>
@@ -180,8 +198,10 @@ export default function PatientDetailPage() {
           <PatientSummary
             timelineCount={timeline.isLoading ? null : events.length}
             lastVisitDate={lastVisitDate}
+            nextFollowUpDate={nextFollowUpDate}
             followups={followups.data}
             documents={documents.data}
+            medications={medications.data}
           />
 
           <RecordNavigation
@@ -191,14 +211,10 @@ export default function PatientDetailPage() {
           />
 
           <div id="record-panel" role="tabpanel" aria-labelledby={`record-tab-${activeRecord}`}>
-            {activeRecord === 'timeline' ? (
+            {activeRecord === 'overview' ? (
               <Card
                 title="Clinical timeline"
-                subtitle={
-                  timeline.isLoading
-                    ? 'Loading…'
-                    : `${events.length} ${events.length === 1 ? 'event' : 'events'} · select a date to open that day`
-                }
+                subtitle="Select any date to open everything recorded that day."
               >
                 {timeline.isLoading ? (
                   <TimelineSkeleton />
@@ -215,9 +231,38 @@ export default function PatientDetailPage() {
                     events={events}
                     selectedDate={selectedTimelineDate}
                     onSelectDate={openDateDetails}
+                    twoColumn
                   />
                 )}
               </Card>
+            ) : null}
+
+            {activeRecord === 'appointments' ? (
+              <RecordPanel
+                title="Appointments"
+                subtitle="Scheduled and completed visits"
+                state={appointments}
+                emptyTitle="No appointments recorded"
+                emptyBody="Appointments scheduled for this patient will appear here."
+                render={(items) => (
+                  <ul className="pt-record-list">
+                    {items.map((a) => (
+                      <li key={a.id} className="pt-record">
+                        <div className="pt-record__head">
+                          <span className="pt-record__title">{humanise(a.appointment_type)}</span>
+                          <AppointmentStatusBadge status={a.status ?? 'scheduled'} />
+                        </div>
+                        <p className="pt-record__meta">
+                          {formatDateTime(a.appointment_date)}
+                          {a.doctor_name ? ` · ${a.doctor_name}` : ''}
+                          {a.location ? ` · ${a.location}` : ''}
+                        </p>
+                        {a.reason ? <p className="pt-record__value">{a.reason}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              />
             ) : null}
 
             {activeRecord === 'consultations' ? (
@@ -227,7 +272,7 @@ export default function PatientDetailPage() {
                 state={consultations}
                 emptyTitle="No consultations recorded"
                 emptyBody="Consultations you record for this patient will be listed here."
-                render={(items: Awaited<ReturnType<typeof consultationsApi.listConsultations>>) => (
+                render={(items) => (
                   <ul className="pt-record-list">
                     {items.map((c) => (
                       <li key={c.id} className="pt-record">
@@ -256,6 +301,34 @@ export default function PatientDetailPage() {
               />
             ) : null}
 
+            {activeRecord === 'followups' ? (
+              <RecordPanel
+                title="Follow-ups"
+                subtitle="Open and completed follow-up actions"
+                state={followups}
+                emptyTitle="No follow-ups recorded"
+                emptyBody="Follow-up actions created for this patient will appear here."
+                render={(items) => (
+                  <ul className="pt-record-list">
+                    {items.map((f) => (
+                      <li key={f.id} className="pt-record">
+                        <div className="pt-record__head">
+                          <span className="pt-record__title">{f.title}</span>
+                          <StatusBadge status={f.status} />
+                        </div>
+                        <p className="pt-record__meta">
+                          {f.due_date ? `Due ${formatDate(f.due_date)}` : 'No due date'}
+                          {f.is_overdue ? ' · overdue' : ''}
+                          {f.priority ? ` · ${humanise(f.priority)} priority` : ''}
+                        </p>
+                        {f.description ? <p className="pt-record__value">{f.description}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              />
+            ) : null}
+
             {activeRecord === 'investigations' ? (
               <RecordPanel
                 title="Investigations"
@@ -263,7 +336,7 @@ export default function PatientDetailPage() {
                 state={investigations}
                 emptyTitle="No investigations ordered"
                 emptyBody="Investigations you order for this patient will be listed here with their results."
-                render={(items: Awaited<ReturnType<typeof investigationsApi.listInvestigations>>) => (
+                render={(items) => (
                   <ul className="pt-record-list">
                     {items.map((i) => (
                       <li key={i.id} className="pt-record">
@@ -295,7 +368,7 @@ export default function PatientDetailPage() {
                 state={medications}
                 emptyTitle="No medications prescribed"
                 emptyBody="Prescriptions you record for this patient will be listed here."
-                render={(items: Awaited<ReturnType<typeof medicationsApi.listMedications>>) => (
+                render={(items) => (
                   <ul className="pt-record-list">
                     {items.map((m) => (
                       <li key={m.id} className="pt-record">
@@ -328,22 +401,46 @@ export default function PatientDetailPage() {
                 state={documents}
                 emptyTitle="No documents on file"
                 emptyBody="Documents uploaded against this patient will be listed here."
-                render={(items: Awaited<ReturnType<typeof listPatientDocuments>>) => (
+                render={(items) => (
                   <ul className="pt-record-list">
                     {items.map((d) => (
                       <li key={d.id} className="pt-record">
                         <div className="pt-record__head">
                           <span className="pt-record__title">{d.file_name}</span>
-                          <StatusBadge status={d.processing_status} />
+                          <div className="row-sm">
+                            <StatusBadge status={d.processing_status} />
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() =>
+                                setViewerDoc({
+                                  id: d.id,
+                                  patient_id: d.patient_id,
+                                  file_name: d.file_name,
+                                  file_type: d.file_type,
+                                  document_type: d.document_type,
+                                  description: d.description,
+                                  processing_status: d.processing_status ?? 'uploaded',
+                                  created_at: d.created_at,
+                                  file_size: d.file_size,
+                                  document_date: d.document_date,
+                                  consultation_id: d.consultation_id,
+                                  uploaded_by_name: d.uploaded_by_name,
+                                  uploaded_by_role: null,
+                                  has_extracted_text: Boolean(d.extracted_text),
+                                })
+                              }
+                            >
+                              Open
+                            </Button>
+                          </div>
                         </div>
                         <p className="pt-record__meta">
                           {humanise(d.document_type)}
                           {d.file_size ? ` · ${fileSize(d.file_size)}` : ''}
                           {` · ${formatDate(d.document_date ?? d.created_at)}`}
                         </p>
-                        {d.description ? (
-                          <p className="pt-record__value">{d.description}</p>
-                        ) : null}
+                        {d.description ? <p className="pt-record__value">{d.description}</p> : null}
                       </li>
                     ))}
                   </ul>
@@ -351,51 +448,6 @@ export default function PatientDetailPage() {
               />
             ) : null}
           </div>
-
-          {/*
-            Follow-ups keep their own page: the record tabs above cover the
-            clinical record types, and a follow-up is a task with its own
-            workflow rather than a document of the visit.
-          */}
-          <Card title="Follow-ups" subtitle="Open tasks for this patient" flush>
-            <div className="pt-records" style={{ padding: 'var(--sp-4) var(--sp-5)' }}>
-              {followups.isLoading ? (
-                <SkeletonLine width="40%" />
-              ) : followups.error ? (
-                <InlineError error={followups.error} />
-              ) : !followups.data || followups.data.length === 0 ? (
-                <EmptyState
-                  title="No follow-ups"
-                  body="Follow-up actions you create for this patient will appear here."
-                  icon={<ClipboardCheck size={22} aria-hidden="true" />}
-                />
-              ) : (
-                <ul className="pt-record-list">
-                  {followups.data.map((f) => (
-                    <li key={f.id} className="pt-record">
-                      <div className="pt-record__head">
-                        <span className="pt-record__title">{f.title}</span>
-                        <StatusBadge status={f.status} />
-                      </div>
-                      <p className="pt-record__meta">
-                        {f.due_date ? `Due ${formatDate(f.due_date)}` : 'No due date'}
-                        {f.is_overdue ? ' · overdue' : ''}
-                      </p>
-                      {f.description ? (
-                        <p className="pt-record__value">{f.description}</p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div>
-                <Link to={`/doctor/followups?patient_id=${p.id}`} className="btn btn--secondary btn--sm">
-                  <ClipboardCheck size={14} aria-hidden="true" />
-                  <span>Manage all follow-ups</span>
-                </Link>
-              </div>
-            </div>
-          </Card>
 
           <DateDetailDrawer
             patientId={p.id}
@@ -405,55 +457,49 @@ export default function PatientDetailPage() {
             onClose={closeDateDetails}
             onChanged={timeline.reload}
           />
+
+          <DocumentViewer
+            document={viewerDoc}
+            canInterpret
+            onClose={() => setViewerDoc(null)}
+          />
         </div>
       )}
     </AsyncBoundary>
   )
 }
 
-/* ------------------------------------------------------------------ helpers */
-
-/*
- * Patient-scoped record lists, fetched lazily.
- *
- * A tab count cannot be shown before its list is requested, so a tab that has
- * never been opened shows no badge rather than a fabricated 0. Switching tabs
- * therefore reveals the count the first time, and keeps it from then on.
- * Follow-ups always load, because the page shows them outside the tab bar and
- * the summary tile needs them.
- */
 function usePatientRecords(patientId: string | undefined, activeRecord: RecordId) {
+  const apptLoader = useCallback(() => {
+    if (!patientId) return Promise.reject(new Error('Missing patient id'))
+    return appointmentsApi.listAppointments({ patient_id: patientId })
+  }, [patientId])
+  const appointments = useApi(apptLoader, [patientId], {
+    enabled: activeRecord === 'appointments',
+  })
+
   const consultLoader = useCallback(() => {
     if (!patientId) return Promise.reject(new Error('Missing patient id'))
     return consultationsApi.listConsultations({ patient_id: patientId })
   }, [patientId])
-  const consultations = useApi(
-    consultLoader,
-    [patientId],
-    { enabled: activeRecord === 'consultations' },
-  )
+  const consultations = useApi(consultLoader, [patientId], {
+    enabled: activeRecord === 'consultations',
+  })
 
   const investigationLoader = useCallback(() => {
     if (!patientId) return Promise.reject(new Error('Missing patient id'))
     return investigationsApi.listInvestigations({ patient_id: patientId })
   }, [patientId])
-  const investigations = useApi(
-    investigationLoader,
-    [patientId],
-    { enabled: activeRecord === 'investigations' },
-  )
+  const investigations = useApi(investigationLoader, [patientId], {
+    enabled: activeRecord === 'investigations',
+  })
 
   const medicationLoader = useCallback(() => {
     if (!patientId) return Promise.reject(new Error('Missing patient id'))
     return medicationsApi.listMedications({ patient_id: patientId })
   }, [patientId])
-  const medications = useApi(
-    medicationLoader,
-    [patientId],
-    { enabled: activeRecord === 'medications' },
-  )
+  const medications = useApi(medicationLoader, [patientId])
 
-  // The documents list is also one of the summary tiles, so it always loads.
   const documentLoader = useCallback(() => {
     if (!patientId) return Promise.reject(new Error('Missing patient id'))
     return listPatientDocuments(patientId)
@@ -466,10 +512,9 @@ function usePatientRecords(patientId: string | undefined, activeRecord: RecordId
   }, [patientId])
   const followups = useApi(followupLoader, [patientId])
 
-  return { consultations, investigations, medications, documents, followups }
+  return { appointments, consultations, investigations, medications, documents, followups }
 }
 
-/** Follow-ups that are still open, so counts ignore completed history. */
 async function listOpenFollowups(patientId: string) {
   const all = await followupsApi.listFollowups({ patient_id: patientId })
   return all.filter((f) => f.status === 'pending' || f.status === 'missed')
@@ -479,11 +524,7 @@ function countOf(value: unknown[] | null | undefined): number | null {
   return value ? value.length : null
 }
 
-function RecordGrid({
-  fields,
-}: {
-  fields: { label: string; value?: string | null }[]
-}) {
+function RecordGrid({ fields }: { fields: { label: string; value?: string | null }[] }) {
   const populated = fields.filter((field) => Boolean(field.value))
   if (populated.length === 0) return null
   return (
@@ -498,10 +539,6 @@ function RecordGrid({
   )
 }
 
-/**
- * Shared loading / error / empty handling for the record tabs, so each panel
- * does not hand-roll the same three branches.
- */
 function RecordPanel<T>({
   title,
   subtitle,

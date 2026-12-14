@@ -14,76 +14,64 @@
 :root {
   /* ------------------------------------------------ 1. PRIMITIVE: palettes */
 
-  /* DOCTOR - dark premium clinical. Five deliberate surface levels create the
-     depth ladder: bg -> sidebar -> card -> elevated -> drawer. Not pure black:
-     every step keeps a blue cast so glows read as light, not as noise. */
-  --doctor-bg: #05080c;
-  --doctor-sidebar: #080d14;
-  --doctor-surface: #0b1118;
-  --doctor-surface-2: #101823;
-  --doctor-elevated: #141f2b;
-  --doctor-overlay: #18242f;
-  --doctor-border: #1d2a37;
-  --doctor-border-strong: #2b3d4f;
-  --doctor-text: #eef4f9;
-  --doctor-muted: #94a7b7;
-  /* Light enough to clear 4.5:1 on every dark surface (#0b1118, #101823,
-     #141f2b, #080d14). The previous #63788a sat at 3.64-4.38, so small
-     secondary text failed AA. Still clearly dimmer than --doctor-muted. */
-  --doctor-subtle: #7d92a4;
-  --doctor-primary: #22d3ee; /* cyan */
-  --doctor-primary-hover: #67e2f5;
-  --doctor-primary-active: #0ea5c4;
-  --doctor-primary-soft: rgb(34 211 238 / 0.12);
-  --doctor-primary-soft-2: rgb(34 211 238 / 0.06);
-  --doctor-primary-border: rgb(34 211 238 / 0.34);
-  --doctor-accent: #3b82f6;
-  --doctor-purple: #a78bfa;
-  --doctor-green: #34d399;
-  --doctor-amber: #fbbf24;
-  --doctor-danger: #f87171;
-  --doctor-success: #34d399;
-  --doctor-info: #60a5fa;
+  /* DOCTOR - dark premium clinical (matched to master reference). */
+  --doctor-bg: #03070C;
+  --doctor-sidebar: #070D14;
+  --doctor-surface: #0B141E;
+  --doctor-surface-2: #101C28;
+  --doctor-elevated: #142230;
+  --doctor-overlay: #182838;
+  --doctor-border: #1B2C3B;
+  --doctor-border-strong: #284056;
+  --doctor-text: #F5F8FC;
+  --doctor-muted: #91A2B5;
+  --doctor-subtle: #788B9E;
+  --doctor-primary: #00D5CF;
+  --doctor-primary-hover: #3BEBE5;
+  --doctor-primary-active: #00B5B0;
+  --doctor-primary-soft: rgb(0 213 207 / 0.13);
+  --doctor-primary-soft-2: rgb(0 213 207 / 0.06);
+  --doctor-primary-border: rgb(0 213 207 / 0.36);
+  --doctor-accent: #168BFF;
+  --doctor-purple: #9B6BFF;
+  --doctor-green: #20D69A;
+  --doctor-amber: #F5A623;
+  --doctor-danger: #F87171;
+  --doctor-success: #20D69A;
+  --doctor-info: #168BFF;
 
   /* Cyan glow, reserved for clinical/AI emphasis. Never on plain body text. */
-  --doctor-glow-cyan: 0 0 0 1px rgb(34 211 238 / 0.22), 0 0 34px -8px rgb(34 211 238 / 0.42);
-  --doctor-glow-soft: 0 18px 46px -22px rgb(34 211 238 / 0.5);
-  --doctor-grad-ai: linear-gradient(135deg, #0d1b26 0%, #0b1118 45%, #101a2b 100%);
-  --doctor-grad-hero: radial-gradient(130% 120% at 88% 8%, #0d2230 0%, #080e15 52%, #05080c 100%);
+  --doctor-glow-cyan: 0 0 0 1px rgb(0 213 207 / 0.24), 0 0 36px -8px rgb(0 213 207 / 0.44);
+  --doctor-glow-soft: 0 18px 46px -22px rgb(0 213 207 / 0.5);
+  --doctor-grad-ai: linear-gradient(135deg, #0D1E2E 0%, #0B141E 48%, #101D32 100%);
+  --doctor-grad-hero: radial-gradient(130% 120% at 86% 12%, #0B2536 0%, #07101A 52%, #03070C 100%);
 
-  /* PATIENT - light premium recovery. Blue-leaning, low-chroma, reassuring. */
-  --patient-bg: #f4f8fc;
-  --patient-sidebar: #ffffff;
-  --patient-surface: #ffffff;
-  --patient-surface-2: #f8fbfe;
-  --patient-elevated: #ffffff;
-  --patient-overlay: #ffffff;
-  --patient-border: #e2ecf5;
-  --patient-border-strong: #cbdcec;
-  --patient-text: #0d2136;
-  --patient-muted: #566e85;
-  /* On a light skin "dimmer" means darker, so subtle must be darker than
-     muted. #8399ad was lighter than muted AND only 2.76:1 on the page
-     background; this keeps the hierarchy and clears AA. */
-  --patient-subtle: #5b7288;
-  --patient-primary: #0a6b78; /* teal */
-  /* The bright teal (#0e8f9e) only reached 3.86:1 under white button text, and
-     because hover/active ramp *darker* a dark-ink fix would break on hover.
-     Deepening the whole ramp keeps white text legal at every step (6.2 / 7.3 /
-     9.3) and stays in the same teal family. */
-  --patient-primary-hover: #095f6b;
-  --patient-primary-active: #084f58;
-  --patient-primary-soft: #e2f5f7;
-  --patient-primary-soft-2: #f1fbfc;
-  --patient-primary-border: #a9dfe4;
-  --patient-accent: #2f7fe0;
-  --patient-purple: #7c5cd6;
-  --patient-green: #17976a;
-  --patient-amber: #b4740a;
-  --patient-danger: #c4362c;
-  --patient-success: #17976a;
-  --patient-info: #2f7fe0;
-  --patient-grad-hero: radial-gradient(120% 130% at 92% 6%, #e2f4fb 0%, #f7fbfe 48%, #ffffff 100%);
+  /* PATIENT - light premium recovery (matched to master reference). */
+  --patient-bg: #F4F8FC;
+  --patient-sidebar: #FFFFFF;
+  --patient-surface: #FFFFFF;
+  --patient-surface-2: #F8FBFE;
+  --patient-elevated: #FFFFFF;
+  --patient-overlay: #FFFFFF;
+  --patient-border: #E2ECF5;
+  --patient-border-strong: #CBDCEC;
+  --patient-text: #122033;
+  --patient-muted: #718096;
+  --patient-subtle: #5C6D82;
+  --patient-primary: #087F83;
+  --patient-primary-hover: #076D71;
+  --patient-primary-active: #065B5E;
+  --patient-primary-soft: #E0F4F5;
+  --patient-primary-soft-2: #F0FAFB;
+  --patient-primary-border: #A4DCE0;
+  --patient-accent: #168BFF;
+  --patient-purple: #7C5CD6;
+  --patient-green: #17976A;
+  --patient-amber: #C97A10;
+  --patient-danger: #D1342B;
+  --patient-success: #17976A;
+  --patient-info: #168BFF;
+  --patient-grad-hero: radial-gradient(120% 130% at 92% 6%, #E2F4FB 0%, #F7FBFE 48%, #FFFFFF 100%);
 
   /* ------------------------------------------------ 1. PRIMITIVE: scales */
 
@@ -124,9 +112,9 @@
   --r-pill: 999px;
 
   /* Layout */
-  --sidebar-w: 252px;
-  --topbar-h: 62px;
-  --content-max: 1440px;
+  --sidebar-w: 236px;
+  --topbar-h: 60px;
+  --content-max: 1460px;
 
   /* 2. SEMANTIC - defaults, overridden per portal below */
   --c-bg: var(--patient-bg);
@@ -172,6 +160,12 @@
   --grad-hero: var(--patient-grad-hero);
   --glow-accent: none;
   --grad-ai: linear-gradient(135deg, #ffffff 0%, #f7fafd 100%);
+  /* Ambient light behind the content column. Decorative only; keeps the wide
+     desktop gutter from reading as flat empty space. */
+  --app-glow: radial-gradient(62% 42% at 92% -8%, rgb(22 139 255 / 0.06) 0%, transparent 62%),
+    radial-gradient(46% 36% at 2% 2%, rgb(8 127 131 / 0.05) 0%, transparent 58%);
+  /* Shared easing for hover/press micro-interactions. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Text/icon colour placed ON a saturated fill. Needed because the doctor
      accent is luminous cyan, where white text would fail contrast. */
@@ -219,6 +213,8 @@ body.theme-doctor {
   --grad-hero: var(--doctor-grad-hero);
   --glow-accent: var(--doctor-glow-cyan);
   --grad-ai: var(--doctor-grad-ai);
+  --app-glow: radial-gradient(64% 44% at 88% -8%, rgb(0 213 207 / 0.1) 0%, transparent 60%),
+    radial-gradient(50% 38% at 0% 6%, rgb(22 139 255 / 0.08) 0%, transparent 58%);
 
   /* Cyan fill is far too light for white text; use near-black instead. */
   --c-on-primary: #04121a;
@@ -283,6 +279,8 @@ body.theme-doctor.is-light {
   --grad-hero: radial-gradient(120% 160% at 100% 0%, #f0fffc 0%, #ffffff 70%);
   --glow-accent: none;
   --grad-ai: linear-gradient(135deg, #ffffff 0%, #f7fafd 100%);
+  --app-glow: radial-gradient(60% 42% at 92% -8%, rgb(13 125 117 / 0.06) 0%, transparent 60%),
+    radial-gradient(46% 36% at 2% 2%, rgb(22 139 255 / 0.04) 0%, transparent 58%);
   --shadow-xs: 0 1px 2px rgb(15 30 46 / 0.05);
   --shadow-sm: 0 1px 2px rgb(15 30 46 / 0.06), 0 1px 3px rgb(15 30 46 / 0.04);
   --shadow-md: 0 4px 12px rgb(15 30 46 / 0.07);
@@ -327,6 +325,8 @@ body.theme-patient {
   --grad-hero: var(--patient-grad-hero);
   --glow-accent: none;
   --grad-ai: linear-gradient(135deg, #ffffff 0%, #f6fbfd 100%);
+  --app-glow: radial-gradient(62% 44% at 90% -8%, #e3f3fb 0%, transparent 62%),
+    radial-gradient(44% 34% at 0% 4%, #e9f6f2 0%, transparent 58%);
   --c-sidebar: var(--patient-sidebar);
   --c-nav-active-text: var(--patient-primary-active);
 
@@ -374,6 +374,8 @@ body.theme-patient.is-dark {
   --grad-hero: radial-gradient(130% 120% at 90% 8%, #0c1f2b 0%, #080e15 55%, #070c12 100%);
   --glow-accent: 0 0 0 1px rgb(47 208 224 / 0.22), 0 0 34px -8px rgb(47 208 224 / 0.4);
   --grad-ai: linear-gradient(135deg, #0d1b26 0%, #0d151d 50%, #101d2b 100%);
+  --app-glow: radial-gradient(64% 44% at 88% -8%, rgb(47 208 224 / 0.09) 0%, transparent 60%),
+    radial-gradient(50% 38% at 0% 6%, rgb(96 165 250 / 0.07) 0%, transparent 58%);
   --c-on-primary: #04121a;
   --c-on-danger: #1a0806;
   --c-sidebar: #080d14;

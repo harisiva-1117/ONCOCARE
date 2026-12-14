@@ -6,30 +6,41 @@
 /* ------------------------------------------------------------------ brand */
 
 .brand__mark {
-  border-radius: var(--r-md);
-  box-shadow: 0 2px 8px rgb(13 125 117 / 0.28);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #00D5CF 0%, #168BFF 100%);
+  color: #03070C;
+  box-shadow: 0 4px 16px rgb(0 213 207 / 0.34);
+}
+
+body.theme-patient .brand__mark {
+  background: linear-gradient(135deg, #087F83 0%, #168BFF 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgb(8 127 131 / 0.25);
 }
 
 .brand__name {
   color: var(--c-text);
-  letter-spacing: -0.015em;
+  letter-spacing: 0.08em;
+  font-weight: 750;
+  font-size: 0.9375rem;
 }
 
 .brand__sub {
   color: var(--c-primary-text);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
 }
 
 /* ---------------------------------------------------------------- sidebar */
 
-/*
- * The sidebar sits one surface step away from the page background so the depth
- * ladder reads: background -> sidebar -> card -> elevated -> drawer. It is a
- * dedicated token per skin rather than a generic neutral.
- */
 .sidebar {
   background: var(--c-sidebar);
+  border-right: 1px solid var(--c-border);
 }
 
 .sidebar__brand-wrap {
@@ -48,44 +59,47 @@
 .nav-link {
   position: relative;
   padding: 9px var(--sp-3);
-  border-radius: var(--r-sm);
+  border-radius: 10px;
   color: var(--c-text-muted);
+  font-size: 0.875rem;
   font-weight: 500;
-  transition: background 0.14s ease, color 0.14s ease;
+  border: 1px solid transparent;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .nav-link:hover {
-  background: var(--c-surface-3);
+  background: var(--c-surface-2);
   color: var(--c-text);
   text-decoration: none;
 }
 
-/*
- * Active state: a left rail plus a soft teal fill. The rail is decorative, so
- * it is hidden from assistive tech and the link itself carries `aria-current`
- * from react-router's NavLink.
- */
 .nav-link.is-active {
-  background: var(--c-primary-soft);
+  background: linear-gradient(90deg, rgb(0 213 207 / 0.16) 0%, rgb(0 213 207 / 0.04) 100%);
+  border-color: rgb(0 213 207 / 0.22);
   color: var(--c-nav-active-text);
   font-weight: 620;
 }
 
-/* The active icon matches the active label so the row reads as one unit. */
+body.theme-patient .nav-link.is-active {
+  background: linear-gradient(90deg, rgb(8 127 131 / 0.12) 0%, rgb(8 127 131 / 0.03) 100%);
+  border-color: rgb(8 127 131 / 0.2);
+}
+
 .nav-link.is-active svg {
-  color: var(--c-nav-active-text);
+  color: var(--c-primary-text);
 }
 
 .nav-link.is-active::before {
   content: '';
   position: absolute;
-  left: 0;
+  left: -1px;
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
   height: 20px;
   border-radius: 0 3px 3px 0;
   background: var(--c-primary);
+  box-shadow: 0 0 10px var(--c-primary);
 }
 
 .nav-link svg {

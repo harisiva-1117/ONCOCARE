@@ -1,9 +1,11 @@
-import { useId, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Activity,
   CalendarCheck2,
   ClipboardList,
+  Eye,
+  EyeOff,
   FileSearch,
   KeyRound,
   LockKeyhole,
@@ -11,75 +13,68 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  TrendingUp,
   UserRound,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
 import logoUrl from '@/assets/orthocare-logo.svg'
+import { MEDICAL_ASSETS } from '@/assets/medical'
 import { useAuth } from '@/hooks/useAuth'
 import { homePathFor } from '@/utils/permissions'
-import { ClinicalHeroVisual, type HeroVariant } from '@/components/medical/ClinicalHeroVisual'
-import { KneeJointGlyph } from '@/components/medical/KneeJointGlyph'
 
 type PortalRole = 'doctor' | 'patient'
 
 interface RoleCopy {
   label: string
   icon: LucideIcon
-  /** Chip above the headline; states what this portal is for. */
-  kicker: string
-  /** Split so one phrase can take the gradient accent. */
-  headline: [string, string]
-  sub: string
+  portalSub: string
+  headline: string
   cardTitle: string
   cardLede: string
   placeholder: string
   cta: string
   features: { icon: LucideIcon; text: string }[]
+  image: string
+  imageAlt: string
 }
 
-/**
- * Copy and imagery per portal.
- *
- * The role switch is a *presentation and expectation* control only. It never
- * decides who is allowed in: the backend derives the role from the account and
- * navigation below always follows the role the server actually returned.
- * Otherwise picking "patient" and signing in with a doctor account would either
- * mislabel the session or wrongly block it.
- */
 const ROLE_COPY: Record<PortalRole, RoleCopy> = {
   doctor: {
     label: 'Doctor',
     icon: Stethoscope,
-    kicker: 'Clinical intelligence',
-    headline: ['Orthopaedic', 'intelligence for better clinical decisions.'],
-    sub: 'Understand the patient. Understand the journey. Make better clinical decisions.',
-    cardTitle: 'Welcome back, Doctor',
-    cardLede: 'Sign in to your clinical workspace.',
-    placeholder: 'you@hospital.org',
-    cta: 'Sign in as doctor',
+    portalSub: 'Doctor Portal',
+    headline: 'Orthopaedic intelligence for better clinical decisions.',
+    cardTitle: 'Welcome back Doctor',
+    cardLede: 'Sign in to your clinical workspace',
+    placeholder: 'dr@hospital.org',
+    cta: 'Sign in',
     features: [
-      { icon: CalendarCheck2, text: 'Complete patient journey in one place' },
-      { icon: ClipboardList, text: 'Consultations, investigations and medications' },
-      { icon: FileSearch, text: 'AI-assisted clinical summaries' },
-      { icon: ShieldCheck, text: 'Secure role-based patient access' },
+      { icon: Users, text: 'Patient Management' },
+      { icon: Sparkles, text: 'Clinical AI Assistant' },
+      { icon: FileSearch, text: 'Document Intelligence' },
+      { icon: TrendingUp, text: 'Better Outcomes' },
     ],
+    image: MEDICAL_ASSETS.doctorFullBodyAnatomy,
+    imageAlt: '3D human spine and skeletal anatomy visualization',
   },
   patient: {
     label: 'Patient',
     icon: UserRound,
-    kicker: 'Recovery and better mobility',
-    headline: ['Recovery and', 'better mobility.'],
-    sub: 'See your visits, test results and medicines, and follow your recovery step by step.',
-    cardTitle: 'Welcome back',
-    cardLede: 'Continue your recovery journey.',
+    portalSub: 'Patient Portal',
+    headline: 'Your journey to better mobility.',
+    cardTitle: 'Welcome back Patient',
+    cardLede: 'Sign in to your account',
     placeholder: 'you@example.com',
-    cta: 'Sign in as patient',
+    cta: 'Sign in',
     features: [
-      { icon: Activity, text: 'Your recovery journey, clearly explained' },
-      { icon: ClipboardList, text: 'Test results and medicines in plain language' },
-      { icon: CalendarCheck2, text: 'Every appointment and follow-up recorded' },
-      { icon: ShieldCheck, text: 'Only you and your care team can see your records' },
+      { icon: Activity, text: 'Track your progress' },
+      { icon: ClipboardList, text: 'View your reports' },
+      { icon: ShieldCheck, text: 'Stay connected' },
+      { icon: CalendarCheck2, text: 'Follow your care plan' },
     ],
+    image: MEDICAL_ASSETS.patientRehabilitation,
+    imageAlt: '3D patient mobility and knee recovery visualization',
   },
 }
 
@@ -89,16 +84,38 @@ export default function LoginPage() {
   const { signIn, isSigningIn, error, clearError } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const initialPortal: PortalRole =
+    searchParams.get('portal') === 'patient' ? 'patient' : 'doctor'
+
+  const [intent, setIntent] = useState<PortalRole>(initialPortal)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
-  const [intent, setIntent] = useState<PortalRole>('doctor')
   const [showResetNote, setShowResetNote] = useState(false)
+
   const uid = useId()
   const emailId = `${uid}-email`
   const passwordId = `${uid}-password`
 
+  useEffect(() => {
+    const q = searchParams.get('portal')
+    if (q === 'patient' || q === 'doctor') {
+      setIntent(q)
+    }
+  }, [searchParams])
+
+  function selectPortal(role: PortalRole) {
+    setIntent(role)
+    setShowResetNote(false)
+    clearError()
+    setSearchParams(role === 'patient' ? { portal: 'patient' } : {}, { replace: true })
+  }
+
   const copy = ROLE_COPY[intent]
+  const isPatientPortal = intent === 'patient'
   const from = (location.state as { from?: string } | null)?.from
 
   function validate(): boolean {
@@ -115,121 +132,74 @@ export default function LoginPage() {
     clearError()
     if (!validate()) return
     const user = await signIn(email.trim(), password)
-    // Follow the role the server returned, not the one selected above.
     if (user) navigate(from ?? homePathFor(user.role), { replace: true })
   }
 
   return (
-    <div className="lg">
-      {/* ================================================== LEFT: hero */}
+    <div className={`lg ${isPatientPortal ? 'lg--patient' : 'lg--doctor'}`}>
+      {/* ================================================== LEFT (60%): Visual Hero */}
       <section className="lg__hero">
-        <div className="lg__visuals" aria-hidden="true">
-          {/*
-            Both renders stay mounted and crossfade, so switching roles
-            transitions the anatomy instead of swapping it. ClinicalHeroVisual
-            namespaces its gradient ids per instance, which is what makes two
-            copies safe on one page.
-          */}
-          {ROLES.map((role) => (
-            <div
-              key={role}
-              className={`lg__visual${intent === role ? ' is-active' : ''}`}
-            >
-              <ClinicalHeroVisual variant={role as HeroVariant} />
-            </div>
-          ))}
+        <div className="lg__visual-stage" aria-hidden="true">
+          <img
+            src={copy.image}
+            alt=""
+            className={`lg__anatomy-img${isPatientPortal ? ' lg__anatomy-img--patient' : ''}`}
+            draggable={false}
+          />
+          {isPatientPortal ? <span className="lg__knee-beacon" /> : null}
         </div>
 
-        <div className="lg__brand">
+        <header className="lg__brand">
           <span className="lg__brand-mark">
-            <img src={logoUrl} alt="" width={22} height={22} />
+            <img src={logoUrl} alt="" width={20} height={20} />
           </span>
-          <span>
+          <span className="lg__brand-text">
             <span className="lg__brand-name">ORTHOCARE</span>
-            <span className="lg__brand-sub">Orthopaedic Intelligence</span>
+            <span className="lg__brand-sub">{copy.portalSub}</span>
           </span>
-        </div>
+        </header>
 
-        <div className="lg__copy">
-          {ROLES.map((role) => {
-            const roleCopy = ROLE_COPY[role]
-            const selected = intent === role
-            return (
-              /*
-                Both variants stay mounted so CSS can crossfade them, but the
-                inactive one is aria-hidden *and* visibility:hidden, which keeps
-                it out of the accessibility tree and out of the tab order.
-                `hidden` would have been simpler but display:none cannot animate.
-              */
-              <div
-                key={role}
-                className="lg__copy-variant"
-                data-active={selected}
-                aria-hidden={!selected}
-              >
-                <span className="lg__kicker">
-                  <span className="lg__kicker-dot" aria-hidden="true" />
-                  {roleCopy.kicker}
+        <div className="lg__content">
+          <h1 className="lg__headline">{copy.headline}</h1>
+
+          <ul className="lg__features">
+            {copy.features.map(({ icon: Icon, text }) => (
+              <li key={text} className="lg__feature-row">
+                <span className="lg__feature-icon">
+                  <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
                 </span>
-
-                <div className="lg__headline-stack">
-                  <h1 className="lg__headline">
-                    {roleCopy.headline[0]}
-                    <br />
-                    <em>{roleCopy.headline[1]}</em>
-                  </h1>
-                </div>
-
-                <p className="lg__sub">{roleCopy.sub}</p>
-
-                <ul className="lg__features">
-                  {roleCopy.features.map(({ icon: Icon, text }) => (
-                    <li key={text}>
-                      <span className="lg__feature-icon">
-                        <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
-                      </span>
-                      <span>{text}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })}
+                <span className="lg__feature-text">{text}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <p className="lg__foot">
-          <span>Orthopaedic Management System</span>
+        <footer className="lg__foot">
+          <span>Orthopaedic Continuity Platform</span>
           <span className="lg__foot-dot" aria-hidden="true" />
-          <span>Secure clinical workspace</span>
-        </p>
+          <span>{isPatientPortal ? 'Patient Care Portal' : 'Clinical Intelligence'}</span>
+        </footer>
       </section>
 
-      {/* ================================================== RIGHT: form */}
+      {/* ================================================== RIGHT (40%): Auth Card */}
       <main className="lg__panel">
-        <div className="lg__float" aria-hidden="true">
-          <KneeJointGlyph />
-        </div>
-
         <div className="lg__card">
-          <span className="lg__eyebrow">Sign in</span>
-          <h2 className="lg__title">{copy.cardTitle}</h2>
-          <p className="lg__lede">{copy.cardLede}</p>
+          <div className="lg__card-head">
+            <h2 className="lg__title">{copy.cardTitle}</h2>
+            <p className="lg__lede">{copy.cardLede}</p>
+          </div>
 
-          {/*
-            Radigroup rather than two loose buttons: arrow keys move between the
-            options and only one is ever exposed as checked.
-          */}
           <div
             className="lg__roles"
             role="radiogroup"
-            aria-label="Which portal are you signing in to?"
+            aria-label="Select portal theme"
             onKeyDown={(event) => {
               if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
               event.preventDefault()
               const step = event.key === 'ArrowRight' ? 1 : -1
               const index = (ROLES.indexOf(intent) + step + ROLES.length) % ROLES.length
               const nextRole = ROLES[index] ?? 'doctor'
-              setIntent(nextRole)
+              selectPortal(nextRole)
               document.getElementById(`lg-role-${nextRole}`)?.focus()
             }}
           >
@@ -246,9 +216,9 @@ export default function LoginPage() {
                   aria-checked={selected}
                   tabIndex={selected ? 0 : -1}
                   className="lg__role"
-                  onClick={() => setIntent(role)}
+                  onClick={() => selectPortal(role)}
                 >
-                  <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+                  <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
                   <span>{option.label}</span>
                 </button>
               )
@@ -269,7 +239,7 @@ export default function LoginPage() {
               </label>
               <div className="lg__control">
                 <span className="lg__control-icon">
-                  <Mail size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <Mail size={16} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <input
                   id={emailId}
@@ -301,12 +271,12 @@ export default function LoginPage() {
               </label>
               <div className="lg__control">
                 <span className="lg__control-icon">
-                  <LockKeyhole size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <LockKeyhole size={16} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <input
                   id={passwordId}
-                  className="lg__input"
-                  type="password"
+                  className="lg__input lg__input--pw"
+                  type={showPassword ? 'text' : 'password'}
                   name="password"
                   autoComplete="current-password"
                   placeholder="Enter your password"
@@ -319,6 +289,14 @@ export default function LoginPage() {
                   }}
                   required
                 />
+                <button
+                  type="button"
+                  className="lg__eye"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
               </div>
               {fieldErrors.password ? (
                 <span className="lg__error" id={`${passwordId}-err`}>
@@ -329,14 +307,9 @@ export default function LoginPage() {
 
             <div className="lg__row">
               <span className="lg__check">
-                <KeyRound size={14} strokeWidth={1.8} aria-hidden="true" />
-                Role is decided by your account
+                <KeyRound size={13} strokeWidth={1.8} aria-hidden="true" />
+                Role verified by server
               </span>
-              {/*
-                The backend exposes no password-reset endpoint, so this must not
-                be a link to a page that does not exist. It states the truth
-                instead.
-              */}
               <button
                 type="button"
                 className="lg__forgot"
@@ -348,9 +321,9 @@ export default function LoginPage() {
             </div>
 
             {showResetNote ? (
-              <p className="lg__legal" style={{ textAlign: 'left', margin: '-6px 0 0' }}>
-                Self-service password reset is not available here. Ask your clinic
-                administrator to reset it.
+              <p className="lg__reset-note">
+                Self-service password reset is not configured on this server. Please contact your
+                clinic administrator for credential assistance.
               </p>
             ) : null}
 
@@ -361,27 +334,31 @@ export default function LoginPage() {
                   <span>Signing in</span>
                 </>
               ) : (
-                <>
-                  <Sparkles size={16} strokeWidth={2} aria-hidden="true" />
-                  <span>{copy.cta}</span>
-                </>
+                <span>{copy.cta}</span>
               )}
             </button>
           </form>
 
-          {intent === 'patient' ? (
+          {isPatientPortal ? (
             <p className="lg__signup">
               New patient? <Link to="/register">Create an account</Link>
             </p>
           ) : (
             <p className="lg__signup">
-              Are you a patient? <Link to="/login" onClick={() => setIntent('patient')}>Switch to patient sign in</Link>
+              New here?{' '}
+              <button
+                type="button"
+                className="lg__inline-link"
+                onClick={() => selectPortal('patient')}
+              >
+                Switch to Patient Portal
+              </button>
             </p>
           )}
         </div>
 
         <p className="lg__legal">
-          Protected clinical system. Authorised users only. All access is logged.
+          Protected clinical system. Authorised users only.
         </p>
       </main>
     </div>

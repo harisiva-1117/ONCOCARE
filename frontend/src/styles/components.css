@@ -69,8 +69,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-5) var(--sp-4);
+  padding: var(--sp-4);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
@@ -79,6 +78,66 @@
   cursor: default;
   overflow: hidden;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+/* Hairline of brand light along the top edge; intensifies on the interactive
+   tiles so the hovered card reads as "live" without a heavy border. */
+.kpi::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--c-primary), transparent);
+  opacity: 0.32;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.kpi--link:hover::after {
+  opacity: 0.9;
+}
+
+.kpi__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  position: relative;
+  z-index: 1;
+}
+
+.kpi__title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.kpi__main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.kpi__nums {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kpi__minibars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.kpi__minibar {
+  width: 5px;
+  min-height: 5px;
+  border-radius: 3px 3px 1px 1px;
 }
 
 /* Only interactive tiles get the hover lift and the pointer. */
@@ -207,7 +266,8 @@
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.15s ease, transform 0.12s var(--ease-out, ease);
 }
 
 .btn:disabled {
@@ -216,11 +276,29 @@
 }
 
 .btn--primary {
-  background: var(--c-primary);
+  /* A faint top gloss + soft drop light reads as a physical key rather than a
+     flat fill, without brightening the hue enough to hurt text contrast. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c-primary) 84%, #ffffff) 0%,
+    var(--c-primary) 62%
+  );
   color: var(--c-on-primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 8px 18px -10px color-mix(in srgb, var(--c-primary) 72%, transparent);
 }
 .btn--primary:hover:not(:disabled) {
-  background: var(--c-primary-hover);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c-primary-hover) 84%, #ffffff) 0%,
+    var(--c-primary-hover) 62%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 10px 22px -10px color-mix(in srgb, var(--c-primary) 78%, transparent);
+}
+.btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18);
 }
 
 .btn--secondary {
@@ -352,6 +430,7 @@
 
 .table--roomy tbody tr:hover {
   background: var(--c-surface-2);
+  box-shadow: inset 2px 0 0 var(--c-primary);
 }
 
 .table th {

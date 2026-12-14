@@ -92,12 +92,56 @@ function buildStages(events: TimelineItem[]): RecoveryStage[] {
  * Deliberately qualitative and entirely data-driven: every stage corresponds to
  * a record the backend returned.
  */
-export function RecoveryProgress({ events }: { events: TimelineItem[] }) {
+/** The four reference milestones, marked only from records actually on file. */
+const MILESTONE_LABELS = ['Assessment', 'Treatment', 'Rehabilitation', 'Recovery'] as const
+
+function buildMilestones(events: TimelineItem[]): RecoveryStage[] {
+  const has = (types: string[]) => events.some((event) => types.includes(event.type))
+  const hasOpenFollowup = events.some(
+    (event) =>
+      (event.type === 'followup' || event.type === 'follow_up') &&
+      !/completed/i.test(event.title),
+  )
+
+  const reached = [
+    has(['consultation', 'appointment']),
+    has(['investigation', 'medication']),
+    has(['followup', 'follow_up']),
+    events.length > 0 && !hasOpenFollowup,
+  ]
+
+  let currentAssigned = false
+  return MILESTONE_LABELS.map((label, index) => {
+    if (reached[index]) {
+      return { label, date: null, state: 'done' as const }
+    }
+    if (!currentAssigned) {
+      currentAssigned = true
+      return { label, date: null, state: 'current' as const }
+    }
+    return { label, date: null, state: 'upcoming' as const }
+  })
+}
+
+export function RecoveryProgress({
+  events,
+  score = null,
+}: {
+  events: TimelineItem[]
+  /**
+   * Server-computed readiness score, when one exists. Rendered as a circular
+   * gauge. A null score is stated explicitly and is never shown as 0%.
+   */
+  score?: number | null
+}) {
   const stages = buildStages(events)
+  const milestones = buildMilestones(events)
 
   if (stages.length === 0) {
     return (
       <div className="recovery-journey">
+        {score !== null ? <RecoveryGauge score={score} /> : null}
+        <MilestoneStrip milestones={milestones} />
         <p className="muted small">
           Your recovery journey will appear here as your visits, tests and follow-ups are
           recorded.
@@ -110,6 +154,8 @@ export function RecoveryProgress({ events }: { events: TimelineItem[] }) {
 
   return (
     <div className="recovery-journey">
+      {score !== null ? <RecoveryGauge score={score} /> : null}
+      <MilestoneStrip milestones={milestones} />
       <ol className="recovery-journey__rail">
         {stages.map((stage, index) => (
           <li
@@ -132,6 +178,88 @@ export function RecoveryProgress({ events }: { events: TimelineItem[] }) {
           ? `Current stage: ${currentStage.label}.`
           : 'Your latest record is shown above. Your care team will add the next step.'}
       </p>
+    </div>
+  )
+}
+
+/**
+ * Four-step reference milestone strip. States are derived from the records on
+ * file, so this reads as evidence of activity rather than a clinical verdict.
+ */
+function MilestoneStrip({ milestones }: { milestones: RecoveryStage[] }) {
+  return (
+    <div className="recovery-milestones-wrap">
+      <ol className="recovery-milestones" aria-label="Care milestones">
+        {milestones.map((milestone, index) => (
+          <li key={`${milestone.label}-${index}`} className={`recovery-milestone is-${milestone.state}`}>
+            <span className="recovery-milestone__dot" aria-hidden="true">
+              {milestone.state === 'done' ? <Check size={10} strokeWidth={3} color="#fff" /> : null}
+            </span>
+            <span className="recovery-milestone__label">{milestone.label}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="xsmall subtle">Milestones reflect the records on your file, not a clinical assessment.</p>
+    </div>
+  )
+}
+
+/**
+ * Circular readiness gauge (Reference Screen 8).
+ *
+ * The number is the server-computed `readiness_score`; it is never invented and
+ * never coerced to a percentage when the backend has not calculated one.
+ */
+function RecoveryGauge({ score }: { score: number }) {
+  const clamped = Math.max(0, Math.min(100, score))
+  const radius = 42
+  const circumference = 2 * Math.PI * radius
+  const dash = (clamped / 100) * circumference
+
+  return (
+    <div className="recovery-gauge">
+      <svg
+        className="recovery-gauge__ring"
+        width="104"
+        height="104"
+        viewBox="0 0 104 104"
+        role="meter"
+        aria-valuenow={clamped}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label="Readiness score"
+      >
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          stroke="var(--c-surface-3)"
+          strokeWidth="9"
+        />
+        <circle
+          cx="52"
+          cy="52"
+          r={radius}
+          fill="none"
+          stroke="url(#recovery-gauge-grad)"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${circumference}`}
+          transform="rotate(-90 52 52)"
+        />
+        <defs>
+          <linearGradient id="recovery-gauge-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--c-primary)" />
+            <stop offset="100%" stopColor="var(--c-info)" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div className="recovery-gauge__label">
+        <span className="recovery-gauge__value">{clamped}</span>
+        <span className="recovery-gauge__unit">/100 readiness</span>
+      </div>
     </div>
   )
 }

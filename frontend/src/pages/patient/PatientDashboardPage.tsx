@@ -120,7 +120,10 @@ export default function PatientDashboardPage() {
           <div className="split-2">
             <div className="stack">
               <Card title="Recovery progress" subtitle="Based on your recorded visits, tests and follow-ups">
-                <RecoveryProgress events={data.recent_care_events} />
+                <RecoveryProgress
+                  events={data.recent_care_events}
+                  score={readiness.data?.readiness_score ?? null}
+                />
                 {/*
                   readiness_score is computed server-side. It is only rendered
                   when present - a null score shows the honest "not available"

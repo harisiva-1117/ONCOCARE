@@ -107,11 +107,18 @@ body.is-dark .anatomy {
   --an-ai-core: #eafcff;
 }
 
-.anatomy__svg {
+.anatomy__img {
   width: 100%;
   height: 100%;
   display: block;
-  overflow: visible;
+  object-fit: contain;
+  border-radius: inherit;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, rgb(0 0 0 / 0.85) 86%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, rgb(0 0 0 / 0.85) 86%, transparent 100%);
+}
+
+body.is-dark .anatomy:not(.anatomy--light) .anatomy__img {
+  mix-blend-mode: screen;
 }
 
 /* ------------------------------------------------------------------ sizes */
@@ -125,24 +132,18 @@ body.is-dark .anatomy {
   height: 180px;
 }
 .anatomy--lg {
-  width: 320px;
-  height: 400px;
+  width: 300px;
+  height: 360px;
 }
-/* Hero-scale. The SVG scales with the box via viewBox, so one asset serves
-   every breakpoint without a second download. */
 .anatomy--xl {
-  width: 420px;
-  height: 460px;
+  width: 380px;
+  height: 430px;
 }
 
 /* --------------------------------------------------------------- animation */
 
-/* Slow, professional float. Suppressed entirely under reduced motion. */
-.anatomy--animated .anatomy__svg {
+.anatomy--animated .anatomy__img {
   animation: anatomy-float 16s ease-in-out infinite;
-}
-.anatomy--animated.anatomy--ai .anatomy__svg {
-  animation-duration: 22s;
 }
 
 @keyframes anatomy-float {
@@ -156,7 +157,7 @@ body.is-dark .anatomy {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anatomy--animated .anatomy__svg {
+  .anatomy--animated .anatomy__img {
     animation: none;
   }
 }
@@ -259,11 +260,26 @@ body:not(.is-dark) .anatomy-hero::before {
 .joint-viz__link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 5px;
+  margin-top: 4px;
   font-size: var(--fs-xs);
   font-weight: 650;
   color: var(--c-primary-text);
+}
+
+.joint-viz__btn {
+  padding: 5px 10px;
+  border: 1px solid var(--c-primary-border);
+  border-radius: var(--r-pill);
+  background: var(--c-primary-soft);
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.joint-viz__btn:hover {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  transform: translateX(2px);
 }
 
 /* --- ClinicalImagePanel: a framed figure with a caption --- */
@@ -402,10 +418,10 @@ body.is-dark .recovery-hero::before {
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--sp-6);
-  align-items: center;
-  padding: var(--sp-6) var(--sp-7);
+  grid-template-columns: minmax(0, 1.38fr) minmax(260px, 0.92fr);
+  gap: var(--sp-5);
+  align-items: stretch;
+  padding: var(--sp-6);
   border: 1px solid var(--c-border);
   border-radius: var(--r-xl);
   background: var(--grad-hero, var(--c-surface));
@@ -482,23 +498,36 @@ body:not(.is-dark) .hero::after {
   margin-top: var(--sp-2);
 }
 
+.hero__kpis {
+  margin-top: var(--sp-3);
+}
+
+.kpi-grid--2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
 /* Dedicated visual column - never overlaps the copy. */
 .hero__visual {
   position: relative;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  width: clamp(230px, 26vw, 360px);
-  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 360px;
 }
 
 /* The floating anatomical callout, per the reference hero. */
 .hero__callout {
   position: absolute;
-  left: -8px;
-  bottom: 6px;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 3;
-  max-width: 190px;
+  max-width: 168px;
 }
 
 @media (max-width: 1080px) {
@@ -592,15 +621,20 @@ body:not(.is-dark) .ai-panel::before {
   z-index: 1;
 }
 
-.ai-panel__icon {
+.ai-panel__icon,
+.ai-panel__badge {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--r-md);
-  background: var(--c-primary-soft);
-  border: 1px solid var(--c-primary-border);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgb(0 213 207 / 0.35), rgb(22 139 255 / 0.16));
+  border: 1.5px solid var(--c-primary-border);
   color: var(--c-primary-text);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 22px -4px rgb(0 213 207 / 0.5);
   flex-shrink: 0;
 }
 

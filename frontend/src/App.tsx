@@ -18,6 +18,7 @@ import MedicationsPage from '@/pages/doctor/MedicationsPage'
 import DocumentsPage from '@/pages/doctor/DocumentsPage'
 import PatientDashboardPage from '@/pages/patient/PatientDashboardPage'
 import PatientProgressPage from '@/pages/patient/PatientProgressPage'
+import PatientTimelinePage from '@/pages/patient/PatientTimelinePage'
 import {
   PatientAppointmentsPage,
   PatientConsultationsPage,
@@ -67,7 +68,8 @@ export default function App() {
         <Route path="/doctor/documents" element={<DoctorRoute><DocumentsPage /></DoctorRoute>} />
 
         <Route path="/patient/dashboard" element={<PatientRoute><PatientDashboardPage /></PatientRoute>} />
-      <Route path="/patient/progress" element={<PatientRoute><PatientProgressPage /></PatientRoute>} />
+        <Route path="/patient/progress" element={<PatientRoute><PatientProgressPage /></PatientRoute>} />
+        <Route path="/patient/timeline" element={<PatientRoute><PatientTimelinePage /></PatientRoute>} />
         <Route path="/patient/appointments" element={<PatientRoute><PatientAppointmentsPage /></PatientRoute>} />
         <Route path="/patient/followups" element={<PatientRoute><PatientFollowupsPage /></PatientRoute>} />
         <Route path="/patient/consultations" element={<PatientRoute><PatientConsultationsPage /></PatientRoute>} />

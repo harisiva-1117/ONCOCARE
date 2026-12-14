@@ -6,31 +6,16 @@ export type MetricTone = 'info' | 'success' | 'warning' | 'danger' | 'primary' |
 interface MetricCardProps {
   label: string
   value: ReactNode
-  /** Context line under the value, e.g. "Registered under your care". */
   caption?: string
-  /** Back-compat alias for `caption`. */
   hint?: string
   tone?: MetricTone
   icon?: ReactNode
-  /**
-   * Directional note, e.g. "12% this month". Only pass this when the backend
-   * actually supplied a comparison - the component never derives one.
-   */
-  trend?: { label: string; direction: 'up' | 'down' | 'flat' }
-  /** Makes the whole tile a link. Omit for non-interactive tiles. */
   to?: string
-  /** Optional sparkline rendered in the card's visual corner. */
+  /** Optional miniature visualization built strictly from real API counts. */
+  miniBars?: { label: string; value: number }[]
   spark?: ReactNode
 }
 
-/**
- * Premium clinical metric tile.
- *
- * Every value passed in comes from the API; the card itself computes nothing,
- * so a number on screen is always a number the backend returned. In particular
- * no percentage or delta is synthesised here - `trend` must be supplied by the
- * caller from real data or left out entirely.
- */
 export function MetricCard({
   label,
   value,
@@ -38,32 +23,38 @@ export function MetricCard({
   hint,
   tone = 'primary',
   icon,
-  trend,
   to,
+  miniBars,
   spark,
 }: MetricCardProps) {
   const context = caption ?? hint
 
   const body = (
-    <>
+    <div className="kpi__inner">
       <div className="kpi__head">
-        <span className="kpi__label">{label}</span>
-        {icon ? (
-          <span className={`kpi__icon icon-soft--${tone}`} aria-hidden="true">
-            {icon}
-          </span>
-        ) : null}
+        <span className="kpi__title-group">
+          {icon ? (
+            <span className={`kpi__icon icon-soft--${tone}`} aria-hidden="true">
+              {icon}
+            </span>
+          ) : null}
+          <span className="kpi__label">{label}</span>
+        </span>
       </div>
 
-      <span className="kpi__value">{value}</span>
+      <div className="kpi__main">
+        <div className="kpi__nums">
+          <span className="kpi__value">{value}</span>
+          {context ? <span className="kpi__caption">{context}</span> : null}
+        </div>
 
-      {trend ? (
-        <span className={`kpi__trend kpi__trend--${trend.direction}`}>{trend.label}</span>
-      ) : null}
-
-      {context ? <span className="kpi__caption">{context}</span> : null}
-      {spark ? <span className="kpi__spark">{spark}</span> : null}
-    </>
+        {miniBars && miniBars.length > 0 ? (
+          <MiniBarSpark bars={miniBars} tone={tone} />
+        ) : spark ? (
+          <span className="kpi__spark">{spark}</span>
+        ) : null}
+      </div>
+    </div>
   )
 
   if (to) {
@@ -78,12 +69,47 @@ export function MetricCard({
 }
 
 /**
- * Tiny inline sparkline.
- *
- * `points` are y-values in arbitrary units; the component only maps them onto a
- * fixed box, so it never implies a unit the backend did not supply. Callers
- * must pass a real series - never a decorative squiggle.
+ * Miniature bar chart representing real API category counts (never fabricated trends).
  */
+export function MiniBarSpark({
+  bars,
+  tone = 'primary',
+}: {
+  bars: { label: string; value: number }[]
+  tone?: MetricTone
+}) {
+  const max = Math.max(1, ...bars.map((b) => b.value))
+  const toneColor =
+    tone === 'success'
+      ? 'var(--c-success)'
+      : tone === 'warning'
+        ? 'var(--c-warning)'
+        : tone === 'purple'
+          ? 'var(--c-purple)'
+          : tone === 'info'
+            ? 'var(--c-info)'
+            : 'var(--c-primary)'
+
+  return (
+    <div className="kpi__minibars" aria-hidden="true">
+      {bars.map((bar, idx) => {
+        const pct = Math.max(14, Math.round((bar.value / max) * 100))
+        return (
+          <span
+            key={`${bar.label}-${idx}`}
+            className="kpi__minibar"
+            style={{
+              height: `${pct}%`,
+              background: idx === bars.length - 1 ? toneColor : `color-mix(in srgb, ${toneColor} 48%, transparent)`,
+            }}
+            title={`${bar.label}: ${bar.value}`}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
 export function Sparkline({ points, tone }: { points: number[]; tone?: string }) {
   if (points.length < 2) return null
 

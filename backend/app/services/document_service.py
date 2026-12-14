@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import logging
+import mimetypes
 import re
 import shutil
 import uuid
@@ -23,6 +24,7 @@ from datetime import date
 from html import unescape as html_unescape
 from pathlib import Path
 
+import httpx
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
@@ -129,32 +131,202 @@ class LocalDiskStorage(StorageBackend):
 
 
 class SupabaseStorage(StorageBackend):
-    """Placeholder for Supabase Storage.
+    """Private Supabase Storage backend.
 
-    Enable by setting ``STORAGE_BACKEND=supabase``. The upload flow falls back to
-    local disk until an implementation is provided, so the API never breaks.
+    Files are uploaded with the server-side secret key and the bucket is never
+    made public. The browser only ever downloads through the authenticated
+    FastAPI endpoint, so no storage credential or public object URL is exposed.
+
+    The REST API is used directly via ``httpx`` instead of adding the Supabase
+    Python SDK, keeping the backend dependency list unchanged.
     """
 
     provider = "supabase"
 
     def __init__(self) -> None:
-        self.bucket = "patient-documents"
-        self._fallback = LocalDiskStorage()
+        if not settings.SUPABASE_URL or not settings.SUPABASE_SECRET_KEY:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Storage is not configured on this server",
+            )
+        self.base_url = settings.SUPABASE_URL.rstrip("/")
+        self.bucket = settings.SUPABASE_STORAGE_BUCKET
+        self._headers = {
+            "Authorization": f"Bearer {settings.SUPABASE_SECRET_KEY}",
+            "apikey": settings.SUPABASE_SECRET_KEY,
+        }
+        self._bucket_checked = False
 
+    # ------------------------------------------------------------- internals
+    def _object_url(self, storage_path: str) -> str:
+        # Quote each path segment so a name with spaces still yields a valid URL
+        # while keeping the slash separators intact.
+        from urllib.parse import quote
+
+        safe_path = "/".join(quote(part, safe="") for part in storage_path.split("/"))
+        return f"{self.base_url}/storage/v1/object/{self.bucket}/{safe_path}"
+
+    def _ensure_bucket(self) -> None:
+        """Create the private bucket once if it does not exist yet."""
+        if self._bucket_checked:
+            return
+        check_url = f"{self.base_url}/storage/v1/bucket/{self.bucket}"
+        try:
+            with httpx.Client(timeout=20.0, headers=self._headers) as client:
+                response = client.get(check_url)
+                if response.status_code == 404:
+                    created = client.post(
+                        f"{self.base_url}/storage/v1/bucket",
+                        json={
+                            "id": self.bucket,
+                            "name": self.bucket,
+                            "public": False,
+                            "file_size_limit": settings.max_upload_size_bytes,
+                        },
+                    )
+                    if created.status_code not in (200, 201, 409):
+                        logger.error(
+                            "Supabase Storage bucket creation failed (status %s)",
+                            created.status_code,
+                        )
+                        raise HTTPException(
+                            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="Document storage is not available right now",
+                        )
+                elif response.status_code not in (200, 404):
+                    logger.error(
+                        "Supabase Storage bucket check failed (status %s)",
+                        response.status_code,
+                    )
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail="Document storage is not available right now",
+                    )
+        except httpx.HTTPError as exc:
+            logger.error("Supabase Storage is unreachable (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            ) from None
+        self._bucket_checked = True
+
+    # --------------------------------------------------------------- contract
     def save(self, patient_id: uuid.UUID, file_name: str, content: bytes) -> str:
-        logger.info("Supabase storage is not wired up yet - using local disk instead")
-        return self._fallback.save(patient_id, file_name, content)
+        self._ensure_bucket()
+        safe_name = safe_file_name(file_name)
+        storage_path = f"{patient_id}/{uuid.uuid4().hex[:8]}_{safe_name}"
+        content_type = mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
+        headers = {**self._headers, "Content-Type": content_type, "x-upsert": "false"}
+        try:
+            with httpx.Client(timeout=60.0, headers=headers) as client:
+                response = client.post(self._object_url(storage_path), content=content)
+        except httpx.HTTPError as exc:
+            logger.error("Supabase Storage upload failed (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            ) from None
+        if response.status_code not in (200, 201):
+            logger.error("Supabase Storage upload rejected (status %s)", response.status_code)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage rejected the upload. Please try again.",
+            )
+        return storage_path
 
     def read(self, storage_path: str) -> bytes:
-        return self._fallback.read(storage_path)
+        try:
+            with httpx.Client(timeout=60.0, headers=self._headers) as client:
+                response = client.get(self._object_url(storage_path))
+        except httpx.HTTPError as exc:
+            logger.error("Supabase Storage download failed (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            ) from None
+        if response.status_code == 404:
+            raise FileNotFoundError(storage_path)
+        if response.status_code != 200:
+            logger.error("Supabase Storage download rejected (status %s)", response.status_code)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            )
+        return response.content
 
     def delete(self, storage_path: str) -> None:
-        self._fallback.delete(storage_path)
+        try:
+            with httpx.Client(timeout=30.0, headers=self._headers) as client:
+                response = client.delete(self._object_url(storage_path))
+        except httpx.HTTPError as exc:
+            logger.error("Supabase Storage delete failed (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            ) from None
+        if response.status_code not in (200, 204, 404):
+            logger.error("Supabase Storage delete rejected (status %s)", response.status_code)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            )
+
+    def create_signed_url(self, storage_path: str, expires_in: int = 300) -> str:
+        """Create a short-lived URL for a server-side workflow.
+
+        The app currently streams bytes through FastAPI (which re-checks
+        authorization on every request); this helper is available for
+        integrations that need a time-boxed URL and is never called with an
+        unbounded expiry.
+        """
+        expires_in = max(30, min(int(expires_in), 3600))
+        try:
+            with httpx.Client(timeout=20.0, headers=self._headers) as client:
+                response = client.post(
+                    f"{self.base_url}/storage/v1/object/sign/{self.bucket}/"
+                    + "/".join(storage_path.split("/")),
+                    json={"expiresIn": expires_in},
+                )
+        except httpx.HTTPError as exc:
+            logger.error("Supabase signed URL failed (%s)", type(exc).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            ) from None
+        if response.status_code not in (200, 201):
+            logger.error("Supabase signed URL rejected (status %s)", response.status_code)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage is not available right now",
+            )
+        body = response.json()
+        signed = body.get("signedURL") or body.get("signedUrl")
+        if not signed:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Document storage did not return a signed URL",
+            )
+        if signed.startswith("/"):
+            signed = f"{self.base_url}/storage/v1{signed}"
+        return signed
 
 
-def get_storage_backend() -> StorageBackend:
-    if settings.STORAGE_BACKEND.lower() == "supabase" and settings.SUPABASE_URL:
-        return SupabaseStorage()
+def get_storage_backend(provider: str | None = None) -> StorageBackend:
+    """Return the backend that owns a document.
+
+    ``provider`` comes from the stored document so an existing local file keeps
+    working after the deployment switches to Supabase Storage (and vice versa).
+    When Supabase is selected but not fully configured the local fallback is
+    used rather than silently losing uploads.
+    """
+    selected = (provider or settings.STORAGE_BACKEND).lower()
+    if selected == "supabase":
+        if settings.SUPABASE_URL and settings.SUPABASE_SECRET_KEY:
+            return SupabaseStorage()
+        logger.warning(
+            "STORAGE_BACKEND=supabase but SUPABASE_URL/SUPABASE_SECRET_KEY are "
+            "missing - falling back to local disk storage"
+        )
     return LocalDiskStorage()
 
 
@@ -399,7 +571,7 @@ def create_document_from_upload(
 def read_document_bytes(document: Document) -> bytes:
     """Return the stored bytes for a document, or raise a 404 if they are gone."""
     try:
-        content = get_storage_backend().read(document.storage_path)
+        content = get_storage_backend(document.storage_provider).read(document.storage_path)
     except FileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -428,7 +600,7 @@ def create_document_metadata(db: Session, payload: DocumentCreate, uploader: Use
         file_name=payload.file_name,
         file_type=payload.file_type,
         storage_path=payload.storage_path,
-        storage_provider=settings.STORAGE_BACKEND,
+        storage_provider=get_storage_backend().provider,
         document_type=payload.document_type,
         description=payload.description,
         extracted_text=payload.extracted_text,
@@ -451,7 +623,7 @@ def create_document_metadata(db: Session, payload: DocumentCreate, uploader: Use
 
 
 def delete_document(db: Session, document: Document) -> None:
-    storage = get_storage_backend()
+    storage = get_storage_backend(document.storage_provider)
     if document.storage_provider in (storage.provider, "local", "supabase"):
         try:
             storage.delete(document.storage_path)

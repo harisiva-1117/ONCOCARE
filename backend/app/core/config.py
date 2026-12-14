@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import List
 from urllib.parse import quote_plus
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 
 # backend/app/core/config.py -> backend/
 BASE_DIR: Path = Path(__file__).resolve().parents[2]
@@ -37,11 +37,23 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api"
 
     # -------------------------------------------------------------- database
-    DB_HOST: str = Field(..., description="PostgreSQL host (Supabase direct connection)")
+    # Preferred: one complete URL (works with Supabase's direct and pooler
+    # hosts). The discrete DB_* values remain supported for backwards
+    # compatibility and are used only when DATABASE_URL is empty.
+    database_url_env: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("DATABASE_URL"),
+        description="Full PostgreSQL/Supabase connection URL (preferred)",
+    )
+    DB_HOST: str | None = Field(
+        default=None, description="PostgreSQL host (Supabase direct connection)"
+    )
     DB_PORT: int = 5432
     DB_NAME: str = "postgres"
     DB_USER: str = "postgres"
-    DB_PASSWORD: str = Field(..., description="Database password - never commit this")
+    DB_PASSWORD: str | None = Field(
+        default=None, description="Database password - never commit this"
+    )
     DB_SSLMODE: str = "require"
 
     # ------------------------------------------------------------------ jwt
@@ -56,6 +68,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str | None = None
     SUPABASE_PUBLISHABLE_KEY: str | None = None
     SUPABASE_SECRET_KEY: str | None = None
+    SUPABASE_STORAGE_BUCKET: str = "patient-documents"
 
     # -------------------------------------------------------------- storage
     # `local` writes to UPLOAD_DIR on disk; `supabase` uses Supabase Storage
@@ -102,10 +115,21 @@ class Settings(BaseSettings):
 
     @field_validator("DB_PASSWORD", "JWT_SECRET_KEY")
     @classmethod
-    def _must_not_be_empty(cls, value: str) -> str:
-        if not value or not value.strip():
+    def _must_not_be_empty(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
             raise ValueError("required secret must not be empty")
         return value
+
+    @model_validator(mode="after")
+    def _require_database_config(self) -> "Settings":
+        """Accept either a full DATABASE_URL or the discrete host/password pair."""
+        if self.database_url_env and self.database_url_env.strip():
+            return self
+        if not self.DB_HOST or not self.DB_PASSWORD:
+            raise ValueError(
+                "Set DATABASE_URL, or both DB_HOST and DB_PASSWORD, to configure the database"
+            )
+        return self
 
     # ----------------------------------------------------------- properties
     @property
@@ -115,13 +139,26 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        """SQLAlchemy (psycopg2) connection URL built from the discrete vars.
+        """SQLAlchemy (psycopg2) connection string.
 
-        The credentials are percent-encoded so passwords containing reserved
-        characters (`@`, `:`, `/`, `#`) still produce a valid URL.
+        `DATABASE_URL` wins when provided. Otherwise the URL is assembled from
+        the discrete variables; credentials are percent-encoded so passwords
+        containing reserved characters (`@`, `:`, `/`, `#`) still produce a
+        valid URL.
         """
+        if self.database_url_env and self.database_url_env.strip():
+            raw = self.database_url_env.strip()
+            # Supabase hands out both `postgresql://` and `postgres://` URLs.
+            # SQLAlchemy needs the psycopg2 driver spelled out.
+            if raw.startswith("postgres://"):
+                raw = "postgresql+psycopg2://" + raw[len("postgres://") :]
+            elif raw.startswith("postgresql://"):
+                raw = "postgresql+psycopg2://" + raw[len("postgresql://") :]
+            return raw
+
         return (
-            f"postgresql+psycopg2://{quote_plus(self.DB_USER)}:{quote_plus(self.DB_PASSWORD)}"
+            f"postgresql+psycopg2://{quote_plus(self.DB_USER or 'postgres')}"
+            f":{quote_plus(self.DB_PASSWORD or '')}"
             f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
             f"?sslmode={self.DB_SSLMODE}"
         )
@@ -129,23 +166,18 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_url(self) -> URL:
         """Structured URL object (credentials escaped by SQLAlchemy itself)."""
-        return URL.create(
-            drivername="postgresql+psycopg2",
-            username=self.DB_USER,
-            password=self.DB_PASSWORD,
-            host=self.DB_HOST,
-            port=self.DB_PORT,
-            database=self.DB_NAME,
-            query={"sslmode": self.DB_SSLMODE},
-        )
+        return make_url(self.database_url)
 
     @property
     def database_url_safe(self) -> str:
         """Connection URL with the password masked - safe for logs and errors."""
-        return (
-            f"postgresql+psycopg2://{self.DB_USER}:***@{self.DB_HOST}"
-            f":{self.DB_PORT}/{self.DB_NAME}"
-        )
+        try:
+            url = self.sqlalchemy_url
+        except Exception:  # pragma: no cover - defensive only
+            return "postgresql+psycopg2://<configured>"
+        if url.password:
+            url = url.set(password="***")
+        return url.render_as_string(hide_password=False).replace("%2A%2A%2A", "***")
 
     @property
     def upload_path(self) -> Path:

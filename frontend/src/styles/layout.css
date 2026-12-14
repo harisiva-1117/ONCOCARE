@@ -307,6 +307,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  /* Ambient, fixed-position light so the wide content gutter has depth without
+     competing with the cards or shifting while the page scrolls. */
+  background-image: var(--app-glow);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 .main__inner {
