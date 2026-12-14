@@ -17,7 +17,23 @@ import { Alert } from '@/components/ui/Alert'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { fileSize, formatDate, humanise } from '@/utils/formatters'
-import type { DateContextDocument, DocumentInterpretation } from '@/types/api'
+import type { DocumentInterpretation, DocumentRead } from '@/types/api'
+
+/**
+ * The fields the viewer actually reads. Both `DocumentRead` (patient document
+ * list) and `DateContextDocument` (doctor timeline) satisfy this shape, so the
+ * viewer works for either source without inventing fields it never uses.
+ */
+type ViewerDocument = Pick<
+  DocumentRead,
+  | 'id'
+  | 'file_name'
+  | 'file_type'
+  | 'document_type'
+  | 'created_at'
+  | 'file_size'
+  | 'document_date'
+>
 
 /**
  * Reference Screen 6 — Dark Document Viewer.
@@ -31,7 +47,7 @@ export function DocumentViewer({
   canInterpret = false,
   onClose,
 }: {
-  document: DateContextDocument | null
+  document: ViewerDocument | null
   canInterpret?: boolean
   onClose: () => void
 }) {

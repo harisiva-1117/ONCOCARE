@@ -3,10 +3,16 @@
 .audit/
 .opencode/
 
+# Vercel local state
+.vercel/
+
 # Environment files
 .env
 .env.*
 !.env.example
+# Production build defaults are committed so a local .env cannot leak into the
+# Vercel bundle. The file contains no secrets.
+!.env.production
 
 # Python
 __pycache__/

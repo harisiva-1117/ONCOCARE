@@ -77,7 +77,7 @@ async def lifespan(app: FastAPI):
         "connected" if db_ok else "unavailable",
         settings.database_url_safe,
     )
-    logger.info("Swagger UI: http://localhost:8000/docs | ReDoc: http://localhost:8000/redoc")
+    logger.info("API docs: /docs | ReDoc: /redoc | health: /health and /api/health")
     yield
     engine.dispose()
     logger.info("Database connection pool disposed, application shut down cleanly")
@@ -186,6 +186,16 @@ app.include_router(dashboard.router, prefix=settings.API_V1_PREFIX)
 
 
 # ------------------------------------------------------------------- system
+# Behind the Vercel services rewrite `/api/*` reaches this app unchanged, so the
+# public health check is `/api/health`. `/health` stays available for local dev
+# and for platforms that proxy the backend without an `/api` prefix.
+@app.get(
+    "/api/health",
+    tags=["System"],
+    summary="Liveness + real database connectivity check",
+    include_in_schema=False,
+    responses={500: ERROR_RESPONSES[500]},
+)
 @app.get(
     "/health",
     tags=["System"],

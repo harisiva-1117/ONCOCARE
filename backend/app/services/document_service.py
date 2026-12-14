@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import logging
 import mimetypes
+import os
 import re
 import shutil
 import uuid
@@ -103,20 +104,55 @@ def resolve_stored_path(storage_path: str) -> Path:
 
 
 class LocalDiskStorage(StorageBackend):
-    """Default MVP backend: files land under `backend/uploads/<patient_id>/`."""
+    """Default local-development backend: files land under `backend/uploads/`.
+
+    Vercel's filesystem is ephemeral and read-only outside `/tmp`, so a deployed
+    backend must use :class:`SupabaseStorage` (`STORAGE_BACKEND=supabase`). The
+    upload directory is created lazily in :meth:`save` rather than in
+    ``__init__`` so a read-only deployment fails with a clear 503 instead of an
+    unhandled ``OSError``, and so reads of already-missing files still map to a
+    404.
+    """
 
     provider = "local"
 
     def __init__(self, root: str | Path | None = None) -> None:
         self.root = Path(root or settings.upload_path)
-        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _prepare_root(self) -> None:
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            logger.error(
+                "Local document storage is not writable (%s)", type(exc).__name__
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "This deployment cannot write to local disk. Configure "
+                    "Supabase Storage (STORAGE_BACKEND=supabase)."
+                ),
+            ) from None
 
     def save(self, patient_id: uuid.UUID, file_name: str, content: bytes) -> str:
         safe_name = safe_file_name(file_name)
+        self._prepare_root()
         target_dir = self.root / str(patient_id)
-        target_dir.mkdir(parents=True, exist_ok=True)
         target = target_dir / f"{uuid.uuid4().hex[:8]}_{safe_name}"
-        target.write_bytes(content)
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        except OSError as exc:
+            logger.error(
+                "Local document storage write failed (%s)", type(exc).__name__
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "The document could not be stored on local disk. Configure "
+                    "Supabase Storage (STORAGE_BACKEND=supabase)."
+                ),
+            ) from None
         return str(target.relative_to(self.root)).replace("\\", "/")
 
     def read(self, storage_path: str) -> bytes:
@@ -311,22 +347,39 @@ class SupabaseStorage(StorageBackend):
         return signed
 
 
+def _running_serverless() -> bool:
+    """True on Vercel / AWS Lambda, where the local filesystem is ephemeral."""
+    return bool(
+        os.getenv("VERCEL")
+        or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
+        or os.getenv("AWS_EXECUTION_ENV")
+    )
+
+
 def get_storage_backend(provider: str | None = None) -> StorageBackend:
     """Return the backend that owns a document.
 
     ``provider`` comes from the stored document so an existing local file keeps
     working after the deployment switches to Supabase Storage (and vice versa).
-    When Supabase is selected but not fully configured the local fallback is
-    used rather than silently losing uploads.
+    On a serverless filesystem a misconfigured Supabase backend fails loudly
+    instead of silently writing a file that disappears with the next cold start.
     """
     selected = (provider or settings.STORAGE_BACKEND).lower()
     if selected == "supabase":
         if settings.SUPABASE_URL and settings.SUPABASE_SECRET_KEY:
             return SupabaseStorage()
-        logger.warning(
-            "STORAGE_BACKEND=supabase but SUPABASE_URL/SUPABASE_SECRET_KEY are "
-            "missing - falling back to local disk storage"
+        logger.error(
+            "STORAGE_BACKEND=supabase but SUPABASE_URL/SUPABASE_SECRET_KEY are missing"
         )
+        if _running_serverless():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "Document storage is not configured on this deployment. "
+                    "Set SUPABASE_URL and SUPABASE_SECRET_KEY."
+                ),
+            )
+        logger.warning("Falling back to local disk storage (development only)")
     return LocalDiskStorage()
 
 

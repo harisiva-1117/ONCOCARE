@@ -3,16 +3,41 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Generator
 from typing import Any
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Vercel (and AWS Lambda) set these variables. A serverless invocation can run in
+# a brand-new container, and many containers each holding a private pool would
+# exhaust Supabase's connection limit. `NullPool` makes every request open and
+# close its own connection, leaving multiplexing to the Supavisor pooler
+# (port 6543). Long-lived local processes keep the small SQLAlchemy pool.
+_IS_SERVERLESS = bool(
+    os.getenv("VERCEL")
+    or os.getenv("AWS_LAMBDA_FUNCTION_NAME")
+    or os.getenv("AWS_EXECUTION_ENV")
+)
+
+_engine_options: dict[str, Any] = {
+    "pool_pre_ping": True,
+    "echo": False,
+    "future": True,
+}
+if _IS_SERVERLESS:
+    _engine_options["poolclass"] = NullPool
+    # psycopg2 accepts `connect_timeout`; fail fast instead of hanging a function.
+    _engine_options["connect_args"] = {"connect_timeout": 10}
+else:
+    _engine_options.update(pool_size=5, max_overflow=10, pool_timeout=30)
 
 
 class Base(DeclarativeBase):
@@ -22,15 +47,7 @@ class Base(DeclarativeBase):
         return {c.name: getattr(self, c.name) for c in self.__table__.columns}
 
 
-engine: Engine = create_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-    pool_timeout=30,
-    echo=False,
-    future=True,
-)
+engine: Engine = create_engine(settings.database_url, **_engine_options)
 
 SessionLocal = sessionmaker(
     bind=engine,

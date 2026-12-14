@@ -12,8 +12,24 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 
+/**
+ * API origin.
+ *
+ * Every api/* module already includes the `/api` prefix in its path, so this
+ * value is only an origin (or empty for same-origin). In production Vercel
+ * serves the Vite app and rewrites `/api/*` to the FastAPI service on the same
+ * domain, therefore the built app needs no base URL at all.
+ *
+ * - production build with no VITE_API_BASE_URL -> same origin (`/api/...`)
+ * - local `vite dev` with no variable           -> http://localhost:8000
+ * - explicit VITE_API_BASE_URL                  -> that origin
+ */
+const configuredBaseUrl: string = (import.meta.env.VITE_API_BASE_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
+
 export const API_BASE_URL: string =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+  configuredBaseUrl || (import.meta.env.DEV ? 'http://localhost:8000' : '')
 
 const TOKEN_STORAGE_KEY = 'hcc.access_token'
 

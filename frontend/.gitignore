@@ -12,6 +12,8 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+# committed production build defaults (contains no secrets)
+!.env.production
 
 # logs
 npm-debug.log*
